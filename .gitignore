@@ -1,0 +1,7 @@
+ai context/
+node_modules/
+.env*
+!.env.example
+client/dist/
+*.log
+*.bat
