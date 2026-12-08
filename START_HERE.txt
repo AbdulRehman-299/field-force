@@ -1,0 +1,14 @@
+FieldForce - quick start (Windows)
+-----------------------------------
+node_modules and .env are already included, so no npm install is needed.
+
+1. Double-click  1-seed-database.bat   (only the first time, or to reset demo data)
+2. Double-click  2-start-server.bat    (keep this window open)
+3. Double-click  3-start-client.bat    (keep this window open)
+4. Open http://localhost:5173 in your browser
+
+Demo logins (password: password123)
+  admin@fieldforce.com   manager@fieldforce.com   mr1@fieldforce.com
+
+If you ever see "Cannot find package ..." run  npm install  inside the folder
+(server or client) that shows the error.
