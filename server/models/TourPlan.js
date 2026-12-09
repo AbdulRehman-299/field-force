@@ -5,6 +5,9 @@ const tourPlanEntrySchema = new mongoose.Schema(
     contact: { type: mongoose.Schema.Types.ObjectId, ref: "Doctor", required: true },
     date: { type: Date, required: true },
     visited: { type: Boolean, default: false },
+    timeSlot: { type: String, default: "" },
+    purpose: { type: String, default: "" },
+    notes: { type: String, default: "" },
   },
   { _id: true }
 );

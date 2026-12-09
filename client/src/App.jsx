@@ -1,6 +1,6 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { Home, Calendar, MapPin, Wallet, Users, ClipboardCheck, ClipboardList, UserCog, Database, FileBarChart, LayoutDashboard, Map, Target, BarChart3, Settings, ScrollText, MessageSquare } from "lucide-react";
+import { Home, Calendar, MapPin, Wallet, Users, ClipboardCheck, ClipboardList, UserCog, Database, FileBarChart, LayoutDashboard, Map, Target, BarChart3, Settings, ScrollText, MessageSquare, Sparkles } from "lucide-react";
 
 import { useAuth } from "./context/AuthContext.jsx";
 import ManagerVisits from "./pages/manager/ManagerVisits.jsx";
@@ -39,6 +39,7 @@ import TargetsStock from "./pages/manager/TargetsStock.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import Profile from "./pages/Profile.jsx";
 import Messages from "./pages/Messages.jsx";
+import Assistant from "./pages/Assistant.jsx";
 
 const mrNav = [
   { to: "/mr", label: "Home", icon: Home, end: true },
@@ -46,6 +47,7 @@ const mrNav = [
   { to: "/mr/attendance", label: "Attendance", icon: MapPin },
   { to: "/mr/expenses", label: "Expenses", icon: Wallet },
   { to: "/messages", label: "Messages", icon: MessageSquare },
+  { to: "/assistant", label: "AI Assistant", icon: Sparkles },
 ];
 
 const managerNav = [
@@ -57,6 +59,7 @@ const managerNav = [
   { to: "/manager/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/manager/map", label: "Map", icon: Map },
   { to: "/messages", label: "Messages", icon: MessageSquare },
+  { to: "/assistant", label: "AI Assistant", icon: Sparkles },
 ];
 
 const adminNav = [
@@ -70,6 +73,7 @@ const adminNav = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
   { to: "/admin/audit", label: "Audit Log", icon: ScrollText },
   { to: "/messages", label: "Messages", icon: MessageSquare },
+  { to: "/assistant", label: "AI Assistant", icon: Sparkles },
 ];
 
 function ProfileRoute() {
@@ -84,6 +88,13 @@ function MessagesRoute() {
   if (!user) return <Navigate to="/login" replace />;
   const nav = user.role === "Admin" ? adminNav : user.role === "Manager" ? managerNav : mrNav;
   return <Layout navItems={nav} portalLabel={`${user.role === "MR" ? "MR" : user.role} Portal`}><Messages /></Layout>;
+}
+
+function AssistantRoute() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  const nav = user.role === "Admin" ? adminNav : user.role === "Manager" ? managerNav : mrNav;
+  return <Layout navItems={nav} portalLabel={`${user.role === "MR" ? "MR" : user.role} Portal`}><Assistant /></Layout>;
 }
 
 function NotFound() {
@@ -148,6 +159,7 @@ export default function App() {
       <Route path="/admin/audit" element={<ProtectedRoute allow={["Admin"]}><Layout navItems={adminNav} portalLabel="Admin Portal"><AuditLog /></Layout></ProtectedRoute>} />
       <Route path="/profile" element={<ProfileRoute />} />
       <Route path="/messages" element={<ProtectedRoute allow={["MR", "Manager", "Admin"]}><MessagesRoute /></ProtectedRoute>} />
+      <Route path="/assistant" element={<ProtectedRoute allow={["MR", "Manager", "Admin"]}><AssistantRoute /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

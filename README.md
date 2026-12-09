@@ -127,3 +127,9 @@ One-to-one chat between MR / Manager / Admin from the **Messages** page, powered
 1. Add these to `server/.env` (see `.env.example`): `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_ACCESS_TOKEN`, `CHATWOOT_INBOX_ID`.
 2. In Chatwoot, point the inbox webhook to `https://<your-backend>/api/chat/webhook`.
 3. Endpoints: `GET /api/chat/users`, `POST /api/chat/conversations`, `GET|POST /api/chat/conversations/:id/messages`.
+
+## AI Assistant (n8n)
+`/assistant` is an AI chat for all roles, powered by an n8n workflow. Set `N8N_WEBHOOK_URL` in `server/.env` (see `server/.env.example`).
+Request/response contract, the three tool endpoints (`/api/ai-tools/search`, `/overdue-visits`, `/export-report`) and a minimal workflow
+are described in [`docs/n8n-ai-assistant.md`](docs/n8n-ai-assistant.md).
+

@@ -19,6 +19,8 @@ import auditRoutes from "./routes/audit.js";
 import targetRoutes from "./routes/targets.js";
 import stockRoutes from "./routes/stock.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import aiChatRoutes from "./routes/aiChat.js";
+import aiToolRoutes from "./routes/aiTools.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -53,6 +55,8 @@ app.use("/api/audit", auditRoutes);
 app.use("/api/targets", targetRoutes);
 app.use("/api/stock", stockRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/ai-chat", aiChatRoutes);
+app.use("/api/ai-tools", aiToolRoutes);
 
 // Production: serve the built client from the same server (see DEPLOY.md).
 const clientDist = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "client", "dist");
