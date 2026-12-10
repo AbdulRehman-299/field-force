@@ -1,7 +1,9 @@
 import React from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
+import BaseTiles from "./BaseTiles.jsx";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import RightClickCoords from "./RightClickCoords.jsx";
 
 export const PIN_COLORS = { Doctor: "#087F5B", Chemist: "#D9921A" };
 
@@ -22,16 +24,15 @@ const chemistIcon = makePin(PIN_COLORS.Chemist);
 
 const LAHORE_CENTER = [31.5204, 74.3587];
 
-export default function LahoreMap({ contacts = [], height = "480px", center = LAHORE_CENTER, zoom = 12 }) {
+export default function LahoreMap({ contacts = [], height = "480px", center = LAHORE_CENTER, zoom = 12, extra = null }) {
   const withCoords = contacts.filter((c) => c.latitude && c.longitude);
 
   return (
     <div style={{ height }} className="map-card">
       <MapContainer center={center} zoom={zoom} style={{ height: "100%", width: "100%" }}>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <BaseTiles />
+        <RightClickCoords />
+        {extra}
         {withCoords.map((c) => (
           <Marker key={c._id} position={[c.latitude, c.longitude]} icon={c.type === "Chemist" ? chemistIcon : doctorIcon}>
             <Popup>

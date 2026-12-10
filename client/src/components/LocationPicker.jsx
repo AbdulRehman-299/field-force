@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import RightClickCoords from "./RightClickCoords.jsx";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
+import BaseTiles from "./BaseTiles.jsx";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Crosshair, Loader2, Search } from "lucide-react";
@@ -55,7 +57,7 @@ export default function LocationPicker({ lat, lng, onChange }) {
     setMsg("");
     setBusy("search");
     try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=en&limit=5&q=${encodeURIComponent(query)}`);
       const data = await r.json();
       setResults(data);
       if (data.length === 0) setMsg("No place found. Try a different name, or click on the map.");
@@ -101,15 +103,16 @@ export default function LocationPicker({ lat, lng, onChange }) {
 
       <div style={{ height: 260, borderRadius: 12, overflow: "hidden", border: "1px solid var(--line, #d7e5df)" }}>
         <MapContainer center={pos || [31.5204, 74.3587]} zoom={pos ? 16 : 12} style={{ height: "100%", width: "100%" }}>
-          <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <BaseTiles />
           <ClickToSet onPick={set} />
+          <RightClickCoords onUse={set} />
           <Recenter pos={pos} />
           {pos && (
             <Marker position={pos} icon={pin} draggable eventHandlers={{ dragend: (e) => { const ll = e.target.getLatLng(); set(ll.lat, ll.lng); } }} />
           )}
         </MapContainer>
       </div>
-      <p className="hint">Click on the map to place the pin, or drag the pin to adjust. Latitude and longitude fill in automatically.</p>
+      <p className="hint">Click on the map to place the pin, or drag the pin to adjust. Right-click anywhere on the map to see that spot's latitude and longitude.</p>
     </div>
   );
 }

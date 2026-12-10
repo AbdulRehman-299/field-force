@@ -18,6 +18,8 @@ import notificationRoutes from "./routes/notifications.js";
 import auditRoutes from "./routes/audit.js";
 import targetRoutes from "./routes/targets.js";
 import stockRoutes from "./routes/stock.js";
+import salesRoutes from "./routes/sales.js";
+import { ensureProductPrices, resetTodayAttendanceOnce } from "./utils/migrations.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import path from "path";
 import fs from "fs";
@@ -52,6 +54,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/audit", auditRoutes);
 app.use("/api/targets", targetRoutes);
 app.use("/api/stock", stockRoutes);
+app.use("/api/sales", salesRoutes);
 app.use("/api/chat", chatRoutes);
 
 // Production: serve the built client from the same server (see DEPLOY.md).
@@ -75,4 +78,6 @@ const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   app.listen(PORT, () => console.log(`FieldForce server running on port ${PORT}`));
   scheduleRetention();
+  ensureProductPrices();
+  resetTodayAttendanceOnce();
 });

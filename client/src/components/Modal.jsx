@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-export default function Modal({ open, onClose, title, icon: Icon, children }) {
+export default function Modal({ open, onClose, title, icon: Icon, children, wide = false }) {
   const panelRef = useRef(null);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function Modal({ open, onClose, title, icon: Icon, children }) {
   if (!open) return null;
   return createPortal(
     <div className="overlay">
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={panelRef} tabIndex={-1}>
+      <div className="modal" style={wide ? { maxWidth: 920 } : undefined} role="dialog" aria-modal="true" aria-label={title} ref={panelRef} tabIndex={-1}>
         <div className="modal-head">
           <h3 className="modal-title">
             {Icon && (

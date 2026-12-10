@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Loader2, Receipt, AlertTriangle, Clock, CheckCircle2, Wallet } from "lucide-react";
+import { Plus, Loader2, Receipt, AlertTriangle, Clock, CheckCircle2, Wallet, Camera, Image as ImageIcon } from "lucide-react";
 import api from "../../api/client.js";
 import StatusChip from "../../components/StatusChip.jsx";
 import Modal from "../../components/Modal.jsx";
@@ -53,6 +53,7 @@ export default function Expenses() {
 
   async function onPickReceipt(e) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     setImgError("");
     if (!file) return;
     try {
@@ -170,8 +171,18 @@ export default function Expenses() {
             </div>
           )}
           <div className="field">
-            <label className="label" htmlFor="exp-rcpt">Receipt photo <span className="opt">(optional)</span></label>
-            <input id="exp-rcpt" className="input" type="file" accept="image/*" onChange={onPickReceipt} />
+            <span className="label">Receipt photo <span className="opt">(optional)</span></span>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <label className="btn btn-neutral" style={{ cursor: "pointer" }}>
+                <Camera aria-hidden="true" /> Take photo
+                <input id="exp-cam" type="file" accept="image/*" capture="environment" onChange={onPickReceipt} style={{ display: "none" }} />
+              </label>
+              <label className="btn btn-neutral" style={{ cursor: "pointer" }}>
+                <ImageIcon aria-hidden="true" /> Choose from gallery
+                <input id="exp-rcpt" type="file" accept="image/*" onChange={onPickReceipt} style={{ display: "none" }} />
+              </label>
+              {form.receiptImage && <button type="button" className="btn btn-neutral" onClick={() => setForm((f) => ({ ...f, receiptImage: "" }))}>Remove</button>}
+            </div>
             {imgError && <p style={{ color: "var(--red-600, #c92a2a)", fontSize: 12, margin: "4px 0 0" }}>{imgError}</p>}
             {form.receiptImage && <img src={form.receiptImage} alt="Receipt preview" style={{ marginTop: 8, maxHeight: 140, borderRadius: 8, border: "1px solid var(--line, #dde)" }} />}
           </div>

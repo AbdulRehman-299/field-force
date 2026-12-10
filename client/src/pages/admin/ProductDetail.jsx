@@ -93,6 +93,10 @@ export default function ProductDetail() {
             <strong>{product.name}</strong>
           </div>
           <div className="meta-row">
+            <span>Price per pack</span>
+            <strong>Rs. {Number(product.price || 0).toLocaleString()}</strong>
+          </div>
+          <div className="meta-row">
             <span>Category</span>
             <strong>{product.category || "—"}</strong>
           </div>
