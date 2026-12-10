@@ -16,7 +16,7 @@ const TABS = [
   { key: "Product", label: "Products", icon: Package },
 ];
 
-const blank = () => ({ name: "", specialty: "", clinicName: "", territory: "", category: "", classification: "", latitude: "", longitude: "" });
+const blank = () => ({ name: "", specialty: "", clinicName: "", territory: "", category: "", price: "", classification: "", latitude: "", longitude: "" });
 
 export default function MasterData() {
   const navigate = useNavigate();
@@ -46,6 +46,15 @@ export default function MasterData() {
     mutationFn: (payload) => api.post("/products", payload),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["products"] }); closeModal(); },
   });
+  const [priceEdit, setPriceEdit] = useState(null);
+  const updatePrice = useMutation({
+    mutationFn: ({ id, price }) => api.put(`/products/${id}`, { price: Number(price) }),
+    onSuccess: () => {
+      for (const k of ["products", "sales-overview", "sales-mr", "targets", "targets-mine"]) queryClient.invalidateQueries({ queryKey: [k] });
+      setPriceEdit(null);
+      toast.success("Price updated. All sales figures now use the new price.");
+    },
+  });
   const deleteProduct = useMutation({
     mutationFn: (id) => api.delete(`/products/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
@@ -66,7 +75,7 @@ export default function MasterData() {
     e.preventDefault();
     const name = form.name;
     if (tab === "Product") {
-      createProduct.mutate({ name: form.name, category: form.category }, { onSuccess: () => toast.success(`${name} was added.`) });
+      createProduct.mutate({ name: form.name, category: form.category, price: form.price === "" ? 0 : Number(form.price) }, { onSuccess: () => toast.success(`${name} was added.`) });
     } else {
       createContact.mutate(
         {
@@ -190,9 +199,9 @@ export default function MasterData() {
             </table>
           ) : (
             <table className="table stack-sm">
-              <thead><tr><th>Name</th><th>Category</th><th className="r">Action</th></tr></thead>
+              <thead><tr><th>Name</th><th>Category</th><th>Price per pack</th><th className="r">Action</th></tr></thead>
               <tbody>
-                {pLoading && <RowSkeleton colSpan={3} />}
+                {pLoading && <RowSkeleton colSpan={4} />}
                 {filteredProducts.map((p) => (
                   <tr
                     key={p._id}
@@ -201,8 +210,12 @@ export default function MasterData() {
                   >
                     <td data-label="Name" className="lead-cell"><div className="who-name">{p.name}</div></td>
                     <td data-label="Category">{p.category || "—"}</td>
+                    <td data-label="Price per pack" className="num strong">Rs. {Number(p.price || 0).toLocaleString()}</td>
                     <td className="r act">
                       <div className="row-actions">
+                        <button type="button" className="btn btn-neutral btn-sm" onClick={(ev) => { ev.stopPropagation(); updatePrice.reset(); setPriceEdit({ id: p._id, name: p.name, price: String(p.price || 0) }); }}>
+                          Edit price
+                        </button>
                         <Link
                           to={`/admin/master-data/products/${p._id}`}
                           onClick={(ev) => ev.stopPropagation()}
@@ -227,7 +240,7 @@ export default function MasterData() {
                   </tr>
                 ))}
                 {!pLoading && filteredProducts.length === 0 && (
-                  <TableEmpty colSpan={3} icon={Package} title={products.length ? "No products match your search" : "No products added yet"} text={products.length ? "Try a different search." : "Products you add here can be selected when logging visits."} />
+                  <TableEmpty colSpan={4} icon={Package} title={products.length ? "No products match your search" : "No products added yet"} text={products.length ? "Try a different search." : "Products you add here can be selected when logging visits."} />
                 )}
               </tbody>
             </table>
@@ -242,10 +255,16 @@ export default function MasterData() {
             <input id="m-name" className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           {tab === "Product" ? (
-            <div className="field">
-              <label className="label" htmlFor="m-cat">Category <span className="opt">(optional)</span></label>
-              <input id="m-cat" className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-            </div>
+            <>
+              <div className="field">
+                <label className="label" htmlFor="m-cat">Category <span className="opt">(optional)</span></label>
+                <input id="m-cat" className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+              </div>
+              <div className="field">
+                <label className="label" htmlFor="m-price">Price per pack (Rs.)</label>
+                <input id="m-price" className="input" type="number" required min="0" step="any" inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="e.g. 250" />
+              </div>
+            </>
           ) : (
             <>
               {tab === "Doctor" && (
@@ -298,6 +317,24 @@ export default function MasterData() {
               {pending && <Loader2 className="spin" aria-hidden="true" />}
               Add {noun}
             </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={!!priceEdit} onClose={() => setPriceEdit(null)} title={`Edit price — ${priceEdit?.name || ""}`} icon={Package}>
+        <form
+          className="form-stack"
+          onSubmit={(e) => { e.preventDefault(); updatePrice.mutate({ id: priceEdit.id, price: priceEdit.price }); }}
+        >
+          <div className="field">
+            <label className="label" htmlFor="m-newprice">Price per pack (Rs.)</label>
+            <input id="m-newprice" className="input" type="number" required min="0" step="any" inputMode="decimal" value={priceEdit?.price || ""} onChange={(e) => setPriceEdit({ ...priceEdit, price: e.target.value })} />
+            <p className="hint" style={{ margin: "6px 0 0" }}>Sales are stored as pack quantities, so this changes the value of every sale and target for this product, past and present.</p>
+          </div>
+          {updatePrice.isError && <div className="alert alert-error" role="alert"><span>{errMsg(updatePrice.error)}</span></div>}
+          <div className="modal-foot">
+            <button type="button" className="btn btn-neutral" onClick={() => setPriceEdit(null)}>Cancel</button>
+            <button type="submit" className="btn btn-primary" disabled={updatePrice.isPending}>Save price</button>
           </div>
         </form>
       </Modal>

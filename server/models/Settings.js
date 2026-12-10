@@ -9,7 +9,10 @@ const settingsSchema = new mongoose.Schema(
     officeLongitude: { type: Number, default: 74.3456917 },
     punchInRadiusMeters: { type: Number, default: 200 },
     enforcePunchIn: { type: Boolean, default: true },
-    lateAfter: { type: String, default: "10:00" },
+    lateAfter: { type: String, default: "09:00" },
+    utcOffsetMinutes: { type: Number, default: 300 }, // Pakistan Standard Time
+    migratedV8: { type: Boolean, default: false },
+    todayAttendanceResetDone: { type: Boolean, default: false },
     leaveQuotaPerYear: { type: Number, default: 20 },
     weekendDays: { type: [Number], default: [0] }, // 0 = Sunday
     holidays: [{ date: String, name: String }],

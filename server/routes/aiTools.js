@@ -380,15 +380,16 @@ async function buildSalesReport(start, end) {
     .limit(MAX_REPORT_ROWS)
     .populate("user", "name employeeCode territory")
     .populate("contact", "name territory")
-    .populate("productsSold.product", "name category")
+    .populate("productsSold.product", "name category price")
     .populate("samplesGiven.product", "name category")
     .lean();
 
-  const headers = ["Date", "Representative Name", "Employee Code", "Territory", "Contact Name", "Product", "Category", "Units Sold", "Samples Given"];
+  const headers = ["Date", "Representative Name", "Employee Code", "Territory", "Contact Name", "Product", "Category", "Units Sold", "Unit Price (Rs.)", "Sales Value (Rs.)", "Samples Given"];
   const rows = [];
   const byProduct = new Map();
   const byRep = new Map();
   let sold = 0;
+  let value = 0;
   let samples = 0;
 
   logs.forEach((l) => {
@@ -418,8 +419,11 @@ async function buildSalesReport(start, end) {
         r.product.name,
         r.product.category || "",
         r.sold,
+        r.product.price || 0,
+        r.sold * (r.product.price || 0),
         r.samples,
       ]);
+      value += r.sold * (r.product.price || 0);
       sold += r.sold;
       samples += r.samples;
       bump(byProduct, r.product.name, r.sold);
@@ -429,6 +433,7 @@ async function buildSalesReport(start, end) {
 
   const summary = {
     totalUnitsSold: sold,
+    totalSalesValue: value,
     totalSamplesGiven: samples,
     productsCovered: byProduct.size,
     topProducts: top(byProduct).filter(([, unitsSold]) => unitsSold > 0).map(([name, unitsSold]) => ({ name, unitsSold })),
@@ -436,6 +441,7 @@ async function buildSalesReport(start, end) {
   };
   const stats = [
     { label: "Units sold", value: summary.totalUnitsSold },
+    { label: "Sales value", value: rs(summary.totalSalesValue) },
     { label: "Samples given", value: summary.totalSamplesGiven },
     { label: "Products covered", value: summary.productsCovered },
     { label: "Best seller", value: summary.topProducts[0]?.name || "—" },

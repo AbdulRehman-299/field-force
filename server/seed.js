@@ -119,12 +119,12 @@ async function seed() {
 
   console.log("Creating products...");
   const products = await Product.insertMany([
-    { name: "Cardizem 50mg", category: "Cardiology" },
-    { name: "Lipovas 10mg", category: "Cardiology" },
-    { name: "Neurobion Forte", category: "Neurology" },
-    { name: "Panadex 500mg", category: "General" },
-    { name: "Gastrol-D", category: "Gastroenterology" },
-    { name: "Respira Syrup", category: "Respiratory" },
+    { name: "Cardizem 50mg", category: "Cardiology", price: 450 },
+    { name: "Lipovas 10mg", category: "Cardiology", price: 380 },
+    { name: "Neurobion Forte", category: "Neurology", price: 520 },
+    { name: "Panadex 500mg", category: "General", price: 120 },
+    { name: "Gastrol-D", category: "Gastroenterology", price: 260 },
+    { name: "Respira Syrup", category: "Respiratory", price: 210 },
   ]);
 
   console.log("Creating doctors and chemists (real Lahore locations)...");

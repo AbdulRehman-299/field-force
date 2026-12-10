@@ -14,10 +14,12 @@ import {
   ArrowRight,
   ChevronRight,
   ClipboardList,
+  Package,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/client.js";
 import KpiCard from "../../components/KpiCard.jsx";
+import AttendanceBadge from "../../components/AttendanceBadge.jsx";
 import StatusChip from "../../components/StatusChip.jsx";
 import { PageHeader, TableEmpty, RowSkeleton } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
@@ -53,6 +55,8 @@ export default function MrHome() {
   const { data: targetData } = useQuery({ queryKey: ["targets-mine"], queryFn: async () => (await api.get("/targets")).data });
   const { data: due = [] } = useQuery({ queryKey: ["contacts-due"], queryFn: async () => (await api.get("/contacts/due")).data });
   const myTarget = targetData?.rows?.[0];
+  const { data: attStatus } = useQuery({ queryKey: ["attendance-status"], queryFn: async () => (await api.get("/attendance/status")).data });
+  const { data: stockMine = [] } = useQuery({ queryKey: ["stock-mine"], queryFn: async () => (await api.get("/stock/mine")).data });
 
   const { data: logs = [], isLoading: logsLoading } = useQuery({
     queryKey: ["calllogs"],
@@ -162,28 +166,33 @@ export default function MrHome() {
           <div className="date-chip">
             <span className="live-dot" aria-hidden="true" />
             Punched in at <strong>{fmtTime(attendance.punchIn)}</strong>
+            {attStatus?.status && attStatus.status !== "On time" && <span style={{ marginLeft: 8 }}><AttendanceBadge status={attStatus.status} /></span>}
           </div>
         )}
       </PageHeader>
 
-      {(myTarget && (myTarget.targetVisits > 0 || myTarget.targetUnits > 0)) || due.length > 0 ? (
+      {myTarget || due.length > 0 || stockMine.length > 0 ? (
         <div className="grid grid-even">
-          {myTarget && (myTarget.targetVisits > 0 || myTarget.targetUnits > 0) && (
+          {myTarget && myTarget.targetValue > 0 && (
             <section className="card card-pad" aria-label="Monthly target">
-              <h2 className="card-title"><Award aria-hidden="true" /> Monthly target</h2>
-              {[["Visits", myTarget.achievedVisits, myTarget.targetVisits], ["Units sold", myTarget.achievedUnits, myTarget.targetUnits]]
-                .filter(([, , t]) => t > 0)
-                .map(([label, a, t]) => {
-                  const p = Math.min(100, Math.round((a / t) * 100));
-                  return (
-                    <div key={label} style={{ marginTop: 12 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}><span>{label}</span><strong>{a} / {t} ({p}%)</strong></div>
-                      <div style={{ height: 8, borderRadius: 99, background: "var(--green-100, #e7f5f0)", marginTop: 6 }}>
-                        <div style={{ width: `${p}%`, height: "100%", borderRadius: 99, background: "var(--green-600, #0c8f68)" }} />
-                      </div>
-                    </div>
-                  );
-                })}
+              <h2 className="card-title"><Award aria-hidden="true" /> Monthly sales target</h2>
+              <div style={{ fontSize: 28, fontWeight: 800, marginTop: 6 }}>{myTarget.percent ?? 0}%</div>
+              <p style={{ margin: "2px 0 8px", fontSize: 13 }}>Rs. {Number(myTarget.achievedValue).toLocaleString()} of Rs. {Number(myTarget.targetValue).toLocaleString()}</p>
+              <div style={{ height: 8, borderRadius: 99, background: "var(--green-100, #e7f5f0)" }}>
+                <div style={{ width: `${Math.min(100, myTarget.percent || 0)}%`, height: "100%", borderRadius: 99, background: "var(--green-600, #0c8f68)" }} />
+              </div>
+              <Link to="/mr/targets" className="hint" style={{ display: "inline-block", marginTop: 10, textDecoration: "underline" }}>Product-wise targets</Link>
+            </section>
+          )}
+          {stockMine.length > 0 && (
+            <section className="card card-pad" aria-label="My samples">
+              <h2 className="card-title"><Package aria-hidden="true" /> My samples</h2>
+              <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 6 }}>
+                {stockMine.slice(0, 5).map((s) => (
+                  <li key={s._id} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}><span>{s.product?.name}</span><strong>{s.quantity}</strong></li>
+                ))}
+              </ul>
+              <Link to="/mr/samples" className="hint" style={{ display: "inline-block", marginTop: 10, textDecoration: "underline" }}>View all</Link>
             </section>
           )}
           {due.length > 0 && (

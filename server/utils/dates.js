@@ -16,9 +16,21 @@ export function currentMonth() {
   return ymd(new Date()).slice(0, 7);
 }
 
-// Is a punch-in time later than the "HH:MM" cut-off (local server time)?
-export function isLate(date, lateAfter = "10:00") {
-  const [h, m] = String(lateAfter).split(":").map(Number);
-  const d = new Date(date);
-  return d.getHours() * 60 + d.getMinutes() > (h || 0) * 60 + (m || 0);
+// Wall-clock parts in a fixed UTC offset (so results do not depend on the server's time zone).
+export function localParts(date, offsetMinutes = 300) {
+  const d = new Date(new Date(date).getTime() + offsetMinutes * 60000);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return { ymd: `${y}-${m}-${day}`, minutes: d.getUTCHours() * 60 + d.getUTCMinutes(), dow: d.getUTCDay() };
+}
+
+export function hhmmToMinutes(s = "09:00") {
+  const [h, m] = String(s).split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+// Is a punch-in time later than the "HH:MM" cut-off? Uses the given UTC offset (default Pakistan, UTC+5).
+export function isLate(date, lateAfter = "09:00", offsetMinutes = 300) {
+  return localParts(date, offsetMinutes).minutes > hhmmToMinutes(lateAfter);
 }

@@ -44,14 +44,14 @@ export default function SettingsPage() {
         <section className="card" aria-labelledby="set-office">
           <div className="card-head ruled">
             <div>
-              <h2 className="card-title" id="set-office"><MapPin aria-hidden="true" /> Office and punch-in</h2>
-              <p className="card-sub">Representatives can punch in only within the radius of this location.</p>
+              <h2 className="card-title" id="set-office"><MapPin aria-hidden="true" /> Contact point and punch-in</h2>
+              <p className="card-sub">Every representative punches in once a day at this contact point. Punch-in after the deadline, or from outside the radius, is saved but marked red and shown to managers.</p>
             </div>
           </div>
           <div className="card-pad form-stack">
             <div className="form-grid">
               <div className="field">
-                <label className="label" htmlFor="s-name">Office name</label>
+                <label className="label" htmlFor="s-name">Contact point name</label>
                 <input id="s-name" className="input" value={f.officeName} onChange={(e) => set("officeName", e.target.value)} />
               </div>
               <div className="field">
@@ -60,19 +60,15 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="field">
-              <span className="label">Office location <span className="opt">(use "my current location" if you are at the office)</span></span>
+              <span className="label">Contact point location <span className="opt">(search, click the map, right-click for coordinates, or use "my current location")</span></span>
               <LocationPicker
                 lat={f.officeLatitude}
                 lng={f.officeLongitude}
                 onChange={(la, lo) => setF((x) => ({ ...x, officeLatitude: la, officeLongitude: lo }))}
               />
             </div>
-            <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input type="checkbox" checked={!!f.enforcePunchIn} onChange={(e) => set("enforcePunchIn", e.target.checked)} />
-              <span>Require representatives to be at the office to punch in</span>
-            </label>
             <div className="field" style={{ maxWidth: 220 }}>
-              <label className="label" htmlFor="s-late">Late after (HH:MM)</label>
+              <label className="label" htmlFor="s-late">Punch-in deadline (late after)</label>
               <input id="s-late" className="input" type="time" value={f.lateAfter} onChange={(e) => set("lateAfter", e.target.value)} />
             </div>
           </div>

@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { LogIn, LogOut, Plus, Loader2, Fingerprint, CalendarOff, AlertTriangle, CalendarCheck, MapPin } from "lucide-react";
+import { LogIn, Plus, Loader2, Fingerprint, CalendarOff, AlertTriangle, CalendarCheck, MapPin } from "lucide-react";
 import api from "../../api/client.js";
 import StatusChip from "../../components/StatusChip.jsx";
+import AttendanceBadge from "../../components/AttendanceBadge.jsx";
 import Modal from "../../components/Modal.jsx";
 import { PageHeader, TableEmpty, RowSkeleton } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
@@ -20,23 +21,19 @@ function getPosition() {
   });
 }
 
-function worked(inT, outT) {
-  const mins = Math.max(0, Math.round((new Date(outT) - new Date(inT)) / 60000));
-  return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
-}
-
 export default function Attendance() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({ fromDate: "", toDate: "", reason: "" });
+  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
 
-  const { data: today } = useQuery({ queryKey: ["attendance-today"], queryFn: async () => (await api.get("/attendance/today")).data });
-  const { data: history = [], isLoading: historyLoading } = useQuery({ queryKey: ["attendance-mine"], queryFn: async () => (await api.get("/attendance/mine")).data });
+  const { data: status } = useQuery({ queryKey: ["attendance-status"], queryFn: async () => (await api.get("/attendance/status")).data, refetchInterval: 60000 });
+  const { data: hist, isLoading: historyLoading } = useQuery({ queryKey: ["attendance-history", month], queryFn: async () => (await api.get("/attendance/history", { params: { month } })).data });
   const { data: leaves = [], isLoading: leavesLoading } = useQuery({ queryKey: ["leaves"], queryFn: async () => (await api.get("/leaves")).data });
-
-  const { data: summary } = useQuery({ queryKey: ["attendance-summary"], queryFn: async () => (await api.get("/attendance/summary")).data });
   const { data: balance } = useQuery({ queryKey: ["leave-balance"], queryFn: async () => (await api.get("/leaves/balance")).data });
+  const history = hist?.days || [];
+  const summary = hist?.summary;
 
   const punchIn = useMutation({
     mutationFn: async () => {
@@ -45,25 +42,14 @@ export default function Attendance() {
         return await api.post("/attendance/punch-in", pos || {});
       } catch (err) {
         if (isNetworkError(err)) {
-          enqueue({ url: "/attendance/punch-in", payload: pos || {} });
+          enqueue({ url: "/attendance/punch-in", payload: { ...(pos || {}), at: new Date().toISOString() } });
           return { queued: true };
         }
         throw err;
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["attendance-today"] });
-      queryClient.invalidateQueries({ queryKey: ["attendance-mine"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-mr"] });
-      queryClient.invalidateQueries({ queryKey: ["attendance-summary"] });
-    },
-  });
-  const punchOut = useMutation({
-    mutationFn: () => api.post("/attendance/punch-out"),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["attendance-today"] });
-      queryClient.invalidateQueries({ queryKey: ["attendance-mine"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-mr"] });
+      for (const k of ["attendance-status", "attendance-history", "attendance-today", "dashboard-mr"]) queryClient.invalidateQueries({ queryKey: [k] });
     },
   });
   const requestLeave = useMutation({
@@ -81,19 +67,21 @@ export default function Attendance() {
     requestLeave.mutate(form, { onSuccess: () => toast.success("Leave request submitted.") });
   }
 
-  function doPunch(mutation, okMessage) {
-    mutation.mutate(undefined, {
-      onSuccess: (res) => toast.success(res?.queued ? "You are offline. Punch-in is saved and will sync when you are back online." : okMessage),
+  function doPunch() {
+    punchIn.mutate(undefined, {
+      onSuccess: (res) => toast.success(res?.queued ? "You are offline. Punch-in is saved and will sync when you are back online." : res?.flagReason ? "Punched in, but it was flagged for your manager." : "You're punched in. Have a good day in the field."),
       onError: (e) => toast.error(errMsg(e)),
     });
   }
 
   const dateLabel = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const state = !today?.punchIn ? "idle" : today?.punchOut ? "done" : "active";
+  const rec = status?.record;
+  const st = status?.status || "Pending";
+  const punched = !!rec?.punchIn;
 
   return (
     <div className="page">
-      <PageHeader title="Attendance & Leave" subtitle="Mark your daily attendance and manage leave requests.">
+      <PageHeader title="Attendance & Leave" subtitle="Punch in once a day at the contact point and manage leave requests.">
         <button type="button" onClick={() => { requestLeave.reset(); setModalOpen(true); }} className="btn btn-neutral">
           <Plus aria-hidden="true" /> Request leave
         </button>
@@ -101,87 +89,68 @@ export default function Attendance() {
 
       <section className="card punch" aria-label="Today's attendance">
         <div className="punch-state">
-          <span className={`punch-ico ${state === "idle" ? "off" : ""}`}><Fingerprint /></span>
+          <span className={`punch-ico ${punched ? "" : "off"}`}><Fingerprint /></span>
           <div>
-            <h2>
-              {state === "idle" && "You haven't punched in yet"}
-              {state === "active" && "You're on the clock"}
-              {state === "done" && "Day complete"}
-            </h2>
+            <h2>{punched ? "You are punched in for today" : "You haven't punched in yet"}</h2>
             <p>{dateLabel}</p>
             <div className="punch-times">
-              <div><span>Punch in</span><b>{today?.punchIn ? fmtTime(today.punchIn) : "—"}</b></div>
-              <div><span>Punch out</span><b>{today?.punchOut ? fmtTime(today.punchOut) : "—"}</b></div>
-              {state === "done" && <div><span>Time worked</span><b>{worked(today.punchIn, today.punchOut)}</b></div>}
+              <div><span>Punch in</span><b>{punched ? fmtTime(rec.punchIn) : "—"}</b></div>
+              <div><span>Status</span><b><AttendanceBadge status={st} /></b></div>
+              <div><span>Deadline</span><b>{status?.lateAfter || "09:00"}</b></div>
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <button type="button" onClick={() => doPunch(punchIn, "You're punched in.")} disabled={!!today?.punchIn || punchIn.isPending} className="btn btn-primary btn-lg">
+        <div>
+          <button type="button" onClick={doPunch} disabled={punched || punchIn.isPending} className="btn btn-primary btn-lg">
             {punchIn.isPending ? <Loader2 className="spin" aria-hidden="true" /> : <LogIn aria-hidden="true" />} Punch in
-          </button>
-          <button type="button" onClick={() => doPunch(punchOut, "You're punched out. See you tomorrow.")} disabled={!today?.punchIn || !!today?.punchOut || punchOut.isPending} className="btn btn-outline btn-lg">
-            {punchOut.isPending ? <Loader2 className="spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />} Punch out
           </button>
         </div>
       </section>
 
-      {punchIn.isError && <div className="alert alert-error" role="alert"><MapPin aria-hidden="true" /><span>{errMsg(punchIn.error)}</span></div>}
+      <div className="alert" role="note" style={{ display: "block" }}>
+        <MapPin aria-hidden="true" style={{ verticalAlign: "middle", marginRight: 6 }} />
+        Punch in at <strong>{status?.contactPoint?.name || "the contact point"}</strong> on or before <strong>{status?.lateAfter || "09:00"}</strong> every day.
+        Punching in late, from another place, or not at all is marked in red and shown to your manager. Punch-in starts fresh every day.
+        {rec?.flagReason && <div style={{ marginTop: 6, color: "var(--red-600, #c92a2a)" }}>Today: {rec.flagReason}</div>}
+      </div>
 
       <section className="card" aria-label="This month">
         <div className="card-head ruled">
           <div>
-            <h2 className="card-title"><CalendarCheck aria-hidden="true" /> This month</h2>
-            <p className="card-sub">
-              {summary ? `${summary.workingDays} working days` : "Loading"}
-              {balance ? ` · Leave balance ${balance.remaining} of ${balance.quota} days` : ""}
-            </p>
+            <h2 className="card-title"><CalendarCheck aria-hidden="true" /> Month summary</h2>
+            <p className="card-sub">{balance ? `Leave balance ${balance.remaining} of ${balance.quota} days` : ""}</p>
           </div>
+          <input type="month" className="input" style={{ width: 170 }} value={month} max={new Date().toISOString().slice(0, 7)} onChange={(e) => setMonth(e.target.value || month)} aria-label="Month" />
         </div>
         <div className="grid grid-4" style={{ padding: 16, gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
-          {[["Present", summary?.present], ["Late", summary?.late], ["Absent", summary?.absent], ["On leave", summary?.leaveDays]].map(([l, v]) => (
+          {[["On time", summary?.onTime], ["Late", summary?.late], ["Wrong location", summary?.wrongLocation], ["Missed days", summary?.missed], ["On leave", summary?.leaveDays]].map(([l, v]) => (
             <div key={l}><div className="muted" style={{ fontSize: 12 }}>{l}</div><div className="strong" style={{ fontSize: 22 }}>{v ?? "—"}</div></div>
           ))}
         </div>
-        {summary?.holidayList?.length > 0 && (
-          <p className="card-sub" style={{ padding: "0 16px 14px" }}>
-            Holidays: {summary.holidayList.map((h) => `${fmtDate(h.date)}${h.name ? ` (${h.name})` : ""}`).join(", ")}
-          </p>
-        )}
       </section>
 
       <section className="card" aria-labelledby="history-title">
         <div className="card-head ruled">
           <div>
-            <h2 className="card-title" id="history-title"><CalendarCheck aria-hidden="true" /> My attendance history</h2>
-            <p className="card-sub">Punch in & out resets automatically each day so you can mark attendance again tomorrow.</p>
+            <h2 className="card-title" id="history-title"><CalendarCheck aria-hidden="true" /> My attendance, day by day</h2>
+            <p className="card-sub">Every day is kept, including days you missed or punched in late or from the wrong place.</p>
           </div>
         </div>
         <div className="table-wrap">
           <table className="table stack-sm">
-            <thead><tr><th>Date</th><th>Punch in</th><th>Punch out</th><th>Time worked</th><th>Status</th></tr></thead>
+            <thead><tr><th>Date</th><th>Punch in</th><th>Status</th><th>Note</th></tr></thead>
             <tbody>
-              {historyLoading && <RowSkeleton colSpan={5} />}
-              {history.map((rec) => (
-                <tr key={rec._id}>
-                  <td data-label="Date" className="strong num">{fmtDate(rec.date)}</td>
-                  <td data-label="Punch in" className="num">{rec.punchIn ? fmtTime(rec.punchIn) : "—"}</td>
-                  <td data-label="Punch out" className="num">{rec.punchOut ? fmtTime(rec.punchOut) : "—"}</td>
-                  <td data-label="Time worked" className="num">{rec.punchIn && rec.punchOut ? worked(rec.punchIn, rec.punchOut) : "—"}</td>
-                  <td data-label="Status">
-                    {!rec.punchIn ? (
-                      <span className="badge badge-muted">Not punched in</span>
-                    ) : rec.punchOut ? (
-                      <span className="badge badge-ok">Day complete</span>
-                    ) : (
-                      <span className="badge badge-ok">Active</span>
-                    )}
-                    {rec.late && <span className="badge badge-warn" style={{ marginLeft: 6 }}>Late</span>}
-                  </td>
+              {historyLoading && <RowSkeleton colSpan={4} />}
+              {history.map((d) => (
+                <tr key={d.date} style={d.flagged ? { background: "#FDECEC" } : undefined}>
+                  <td data-label="Date" className="strong num">{fmtDate(d.date)}</td>
+                  <td data-label="Punch in" className="num">{d.punchIn ? fmtTime(d.punchIn) : "—"}</td>
+                  <td data-label="Status"><AttendanceBadge status={d.status} /></td>
+                  <td data-label="Note" className="muted">{d.flagReason || d.holidayName || (d.status === "Missed" ? "No punch-in recorded." : "—")}</td>
                 </tr>
               ))}
               {!historyLoading && history.length === 0 && (
-                <TableEmpty colSpan={5} icon={CalendarCheck} title="No attendance records yet" text="Your daily punch-in and punch-out history will appear here." />
+                <TableEmpty colSpan={4} icon={CalendarCheck} title="No days to show yet" text="Your daily punch-in record for this month will appear here." />
               )}
             </tbody>
           </table>

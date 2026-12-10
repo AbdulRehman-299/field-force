@@ -78,7 +78,8 @@ export default function MrLogVisit() {
 
   const { data: myStock = [] } = useQuery({ queryKey: ["stock-mine"], queryFn: async () => (await api.get("/stock/mine")).data });
   const { data: allContacts = [] } = useQuery({ queryKey: ["contacts-all"], queryFn: async () => (await api.get("/contacts")).data, enabled: unplannedMode && !contactId });
-  const stockOf = (pid) => myStock.find((s) => String(s.product?._id) === String(pid))?.quantity;
+  const stockOf = (pid) => myStock.find((s) => String(s.product?._id) === String(pid))?.quantity ?? 0;
+  const overStock = selectedProducts.filter((id) => (Number(samples[id]) || 0) > stockOf(id));
 
   const { data: contactData, isLoading: cLoading, isError: cError, error: cErr } = useQuery({
     queryKey: ["contact-detail", contactId],
@@ -153,6 +154,10 @@ export default function MrLogVisit() {
 
   function submitVisit(e) {
     e.preventDefault();
+    if (overStock.length) {
+      toast.error("You entered more samples than you have. Reduce the sample quantity first.");
+      return;
+    }
     logVisit.mutate({
       contact: contactId,
       tourPlan: planId || null,
@@ -299,6 +304,11 @@ export default function MrLogVisit() {
                             onChange={(e) => setQty(id, e.target.value)}
                             placeholder="0"
                           />
+                          {(Number(samples[id]) || 0) > have && (
+                            <span style={{ color: "var(--red-fg, #c92a2a)", fontSize: 12.5, flexBasis: "100%" }}>
+                              {have === 0 ? "No samples of this product are allocated to you." : `Only ${have} available.`}
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -315,14 +325,16 @@ export default function MrLogVisit() {
                       const have = stockOf(id);
                       return (
                         <div key={id} className="plan-entry">
-                          <strong>{prod?.name}{have !== undefined && <span className="hint" style={{ marginLeft: 8, fontWeight: 400 }}>In stock: {have}</span>}</strong>
+                          <strong>{prod?.name}<span className="hint" style={{ marginLeft: 8, fontWeight: 400 }}>You have: {have}</span></strong>
                           <input
                             type="number"
                             min="0"
                             step="1"
                             className="input"
                             style={{ width: 110 }}
+                            max={have}
                             aria-label={`Samples given for ${prod?.name}`}
+                            aria-invalid={(Number(samples[id]) || 0) > have}
                             value={samples[id] ?? ""}
                             onChange={(e) => setSamples((q) => ({ ...q, [id]: e.target.value }))}
                             placeholder="0"
@@ -357,7 +369,7 @@ export default function MrLogVisit() {
                 <Link to="/mr" className="btn btn-neutral">
                   Cancel
                 </Link>
-                <button type="submit" disabled={logVisit.isPending} className="btn btn-primary">
+                <button type="submit" disabled={logVisit.isPending || overStock.length > 0} className="btn btn-primary">
                   {logVisit.isPending && <Loader2 className="spin" aria-hidden="true" />}
                   {logVisit.isPending ? "Saving…" : "Submit visit report"}
                 </button>

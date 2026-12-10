@@ -39,6 +39,7 @@ function useNotifications(role) {
   const { data: expenses = [] } = useQuery({ queryKey: ["expenses"], queryFn: async () => (await api.get("/expenses")).data, enabled: isManager });
   const { data: leaves = [] } = useQuery({ queryKey: ["leaves"], queryFn: async () => (await api.get("/leaves")).data, enabled: isManager });
   const { data: managerLogs = [] } = useQuery({ queryKey: ["calllogs"], queryFn: async () => (await api.get("/calllogs")).data, enabled: isManager });
+  const { data: attToday } = useQuery({ queryKey: ["attendance-overview", "bell"], queryFn: async () => (await api.get("/attendance/overview")).data, enabled: isManager, refetchInterval: 120000 });
   const { data: stored } = useQuery({ queryKey: ["notifications"], queryFn: async () => (await api.get("/notifications")).data, refetchInterval: 60000 });
   const { data: mr } = useQuery({ queryKey: ["dashboard-mr"], queryFn: async () => (await api.get("/dashboard/mr")).data, enabled: isMR });
 
@@ -50,6 +51,10 @@ function useNotifications(role) {
       const l = leaves.filter((x) => x.status === "Pending").length;
       const f = managerLogs.filter((x) => x.verification === "Flagged");
       if (f.length) items.push({ id: "f", Icon: ClipboardCheck, title: `${f.length} flagged visit${f.length > 1 ? "s" : ""} to review`, text: f.slice(0, 2).map((x) => `${x.user?.name} at ${x.contact?.name}`).join(", ") + (f.length > 2 ? "…" : ""), to: "/manager/visits", n: f.length });
+      const np = attToday?.totals?.notPunched || 0;
+      const fl = (attToday?.rows || []).filter((r) => r.flagged && r.status !== "Missed" && r.status !== "Not punched in");
+      if (np) items.push({ id: "np", Icon: CalendarCheck, title: `${np} team member${np > 1 ? "s have" : " has"} not punched in today`, text: "Deadline " + (attToday?.lateAfter || "09:00"), to: "/manager/attendance", n: np });
+      if (fl.length) items.push({ id: "fl", Icon: CalendarCheck, title: `${fl.length} late or wrong-location punch-in${fl.length > 1 ? "s" : ""} today`, text: fl.slice(0, 2).map((x) => x.user.name).join(", "), to: "/manager/attendance", n: fl.length });
       if (p) items.push({ id: "p", Icon: ClipboardCheck, title: `${p} tour plan${p > 1 ? "s" : ""} to review`, text: "Waiting for your approval", to: "/manager/approvals", n: p });
       if (e) items.push({ id: "e", Icon: Wallet, title: `${e} expense claim${e > 1 ? "s" : ""} to review`, text: "Waiting for your approval", to: "/manager/approvals", n: e });
       if (l) items.push({ id: "l", Icon: CalendarOff, title: `${l} leave request${l > 1 ? "s" : ""} to review`, text: "Waiting for your approval", to: "/manager/approvals", n: l });
@@ -65,7 +70,7 @@ function useNotifications(role) {
       items.push({ id: `s:${n._id}`, serverId: n._id, Icon: Bell, title: n.title, text: n.text, to: n.link || "/", n: 1 });
     }
     return items;
-  }, [isManager, isMR, plans, expenses, leaves, mr, managerLogs, stored]);
+  }, [isManager, isMR, plans, expenses, leaves, mr, managerLogs, stored, attToday]);
 }
 
 export default function Layout({ navItems, portalLabel, children }) {

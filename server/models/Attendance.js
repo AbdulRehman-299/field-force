@@ -10,6 +10,8 @@ const attendanceSchema = new mongoose.Schema(
     punchInLongitude: { type: Number, default: null },
     punchInDistanceMeters: { type: Number, default: null },
     late: { type: Boolean, default: false },
+    locationFlag: { type: Boolean, default: false },
+    flagReason: { type: String, default: "" },
   },
   { timestamps: true }
 );

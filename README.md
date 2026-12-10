@@ -105,6 +105,12 @@ and copy the numbers shown at the top of the menu.
   `CallLog.samplesGiven`, but there's no separate UI screen for it yet)
 
 
+## What's new in v8
+
+Punch-in only at an Admin-set contact point with a 9:00 deadline (late / wrong place / missed days flagged red and shown to managers, history kept per day); product prices (Admin add and edit, applied everywhere); product-wise monthly targets per representative; text-based sales analytics with drill-down for Manager, Admin and MR; product-wise sample allocation with a hard limit on visits; camera capture for receipts; right-click coordinates on maps; MR area map. Details in `ai context/project-context.md` section 10.
+
+After deploying, open Admin > Settings once and set the contact point location. Existing products get temporary starter prices automatically; change them in Master Data.
+
 ## What's new in v7
 
 Added without changing existing data or requiring `npm install`:

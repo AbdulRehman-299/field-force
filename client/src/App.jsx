@@ -1,6 +1,6 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { Home, Calendar, MapPin, Wallet, Users, ClipboardCheck, ClipboardList, UserCog, Database, FileBarChart, LayoutDashboard, Map, Target, BarChart3, Settings, ScrollText, MessageSquare, Sparkles } from "lucide-react";
+import { Home, Calendar, MapPin, Wallet, Users, ClipboardCheck, ClipboardList, UserCog, Database, FileBarChart, LayoutDashboard, Map, Target, BarChart3, Settings, ScrollText, MessageSquare, Sparkles, CalendarCheck, Package } from "lucide-react";
 
 import { useAuth } from "./context/AuthContext.jsx";
 import ManagerVisits from "./pages/manager/ManagerVisits.jsx";
@@ -40,12 +40,21 @@ import Analytics from "./pages/Analytics.jsx";
 import Profile from "./pages/Profile.jsx";
 import Messages from "./pages/Messages.jsx";
 import Assistant from "./pages/Assistant.jsx";
+import MrTargets from "./pages/mr/MrTargets.jsx";
+import MrAnalytics from "./pages/mr/MrAnalytics.jsx";
+import MrSamples from "./pages/mr/MrSamples.jsx";
+import MrMap from "./pages/mr/MrMap.jsx";
+import AttendanceOverview from "./pages/manager/AttendanceOverview.jsx";
 
 const mrNav = [
   { to: "/mr", label: "Home", icon: Home, end: true },
   { to: "/mr/plan", label: "Tour Plan", icon: Calendar },
   { to: "/mr/attendance", label: "Attendance", icon: MapPin },
   { to: "/mr/expenses", label: "Expenses", icon: Wallet },
+  { to: "/mr/targets", label: "Targets", icon: Target },
+  { to: "/mr/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/mr/samples", label: "Samples", icon: Package },
+  { to: "/mr/map", label: "Map", icon: Map },
   { to: "/messages", label: "Messages", icon: MessageSquare },
   { to: "/assistant", label: "AI Assistant", icon: Sparkles },
 ];
@@ -55,6 +64,7 @@ const managerNav = [
   { to: "/manager/approvals", label: "Approvals", icon: ClipboardCheck },
   { to: "/manager/visits", label: "Visits", icon: ClipboardList },
   { to: "/manager/team", label: "Team", icon: Users },
+  { to: "/manager/attendance", label: "Attendance", icon: CalendarCheck },
   { to: "/manager/targets", label: "Targets", icon: Target },
   { to: "/manager/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/manager/map", label: "Map", icon: Map },
@@ -68,6 +78,7 @@ const adminNav = [
   { to: "/admin/master-data", label: "Master Data", icon: Database },
   { to: "/admin/map", label: "Map", icon: Map },
   { to: "/admin/reports", label: "Reports", icon: FileBarChart },
+  { to: "/admin/attendance", label: "Attendance", icon: CalendarCheck },
   { to: "/admin/targets", label: "Targets", icon: Target },
   { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/admin/settings", label: "Settings", icon: Settings },
@@ -157,6 +168,12 @@ export default function App() {
       <Route path="/admin/analytics" element={<ProtectedRoute allow={["Admin"]}><Layout navItems={adminNav} portalLabel="Admin Portal"><Analytics /></Layout></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute allow={["Admin"]}><Layout navItems={adminNav} portalLabel="Admin Portal"><SettingsPage /></Layout></ProtectedRoute>} />
       <Route path="/admin/audit" element={<ProtectedRoute allow={["Admin"]}><Layout navItems={adminNav} portalLabel="Admin Portal"><AuditLog /></Layout></ProtectedRoute>} />
+      <Route path="/mr/targets" element={<ProtectedRoute allow={["MR"]}><Layout navItems={mrNav} portalLabel="MR Portal"><MrTargets /></Layout></ProtectedRoute>} />
+      <Route path="/mr/analytics" element={<ProtectedRoute allow={["MR"]}><Layout navItems={mrNav} portalLabel="MR Portal"><MrAnalytics /></Layout></ProtectedRoute>} />
+      <Route path="/mr/map" element={<ProtectedRoute allow={["MR"]}><Layout navItems={mrNav} portalLabel="MR Portal"><MrMap /></Layout></ProtectedRoute>} />
+      <Route path="/mr/samples" element={<ProtectedRoute allow={["MR"]}><Layout navItems={mrNav} portalLabel="MR Portal"><MrSamples /></Layout></ProtectedRoute>} />
+      <Route path="/manager/attendance" element={<ProtectedRoute allow={["Manager"]}><Layout navItems={managerNav} portalLabel="Manager Portal"><AttendanceOverview /></Layout></ProtectedRoute>} />
+      <Route path="/admin/attendance" element={<ProtectedRoute allow={["Admin"]}><Layout navItems={adminNav} portalLabel="Admin Portal"><AttendanceOverview /></Layout></ProtectedRoute>} />
       <Route path="/profile" element={<ProfileRoute />} />
       <Route path="/messages" element={<ProtectedRoute allow={["MR", "Manager", "Admin"]}><MessagesRoute /></ProtectedRoute>} />
       <Route path="/assistant" element={<ProtectedRoute allow={["MR", "Manager", "Admin"]}><AssistantRoute /></ProtectedRoute>} />

@@ -7,6 +7,7 @@ import { protect, allowRoles } from "../middleware/auth.js";
 import { VISIT_RADIUS_METERS } from "../utils/geo.js";
 import { evaluateVisit } from "../utils/visitCheck.js";
 import SampleStock from "../models/SampleStock.js";
+import Product from "../models/Product.js";
 import { notify } from "../utils/notify.js";
 import { audit } from "../utils/audit.js";
 
@@ -84,7 +85,26 @@ router.post("/", allowRoles("MR"), async (req, res) => {
     const hasGps = check.hasGps;
     const lat = check.lat;
     const lng = check.lng;
-    const samplesGiven = (req.body.samplesGiven || []).filter((x) => x.product && Number(x.quantity) > 0);
+    // Merge duplicate products and keep whole, positive quantities only.
+    const sampleMap = new Map();
+    for (const x of req.body.samplesGiven || []) {
+      const q = Math.floor(Number(x.quantity));
+      if (x.product && q > 0) sampleMap.set(String(x.product), (sampleMap.get(String(x.product)) || 0) + q);
+    }
+    const samplesGiven = [...sampleMap.entries()].map(([product, quantity]) => ({ product, quantity }));
+
+    // An MR cannot give more samples than were allocated to them (no allocation = 0 available).
+    if (samplesGiven.length) {
+      const stocks = await SampleStock.find({ user: req.user._id, product: { $in: samplesGiven.map((s) => s.product) } }).populate("product", "name");
+      const prods = await Product.find({ _id: { $in: samplesGiven.map((s) => s.product) } }).select("name");
+      for (const sg of samplesGiven) {
+        const have = stocks.find((s) => String(s.product?._id || s.product) === String(sg.product))?.quantity || 0;
+        if (sg.quantity > have) {
+          const name = prods.find((p) => String(p._id) === String(sg.product))?.name || "this product";
+          return res.status(400).json({ message: `You only have ${have} sample(s) of ${name} but entered ${sg.quantity}. Ask your manager to allocate more.` });
+        }
+      }
+    }
 
     const log = await CallLog.create({
       user: req.user._id,
@@ -105,11 +125,7 @@ router.post("/", allowRoles("MR"), async (req, res) => {
 
     // Samples handed out reduce the MR's stock when a stock record exists for that product.
     for (const sg of samplesGiven) {
-      const stock = await SampleStock.findOne({ user: req.user._id, product: sg.product });
-      if (stock) {
-        stock.quantity = Math.max(0, stock.quantity - Number(sg.quantity));
-        await stock.save();
-      }
+      await SampleStock.updateOne({ user: req.user._id, product: sg.product, quantity: { $gte: sg.quantity } }, { $inc: { quantity: -sg.quantity } });
     }
 
     if (verification === "Flagged" && req.user.manager) {

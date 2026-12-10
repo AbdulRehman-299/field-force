@@ -1,9 +1,11 @@
 import React from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
+import BaseTiles from "./BaseTiles.jsx";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapPin } from "lucide-react";
 import Modal from "./Modal.jsx";
+import RightClickCoords from "./RightClickCoords.jsx";
 import { fmtDate, fmtTime } from "../utils/format.js";
 
 function dot(color) {
@@ -35,7 +37,8 @@ export default function VisitMapModal({ open, onClose, log }) {
       {missing.length > 0 && <div className="alert alert-info" style={{ marginBottom: 10 }}><span>{missing.join(" ")}</span></div>}
       <div style={{ height: 340, borderRadius: 12, overflow: "hidden" }}>
         <MapContainer center={center} zoom={16} style={{ height: "100%", width: "100%" }}>
-          <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <BaseTiles />
+          <RightClickCoords />
           {contactPos && <Marker position={contactPos} icon={redDot}><Popup>{log.contact?.name} (registered location)</Popup></Marker>}
           {visitPos && <Marker position={visitPos} icon={blueDot}><Popup>{log.user?.name} when submitting</Popup></Marker>}
         </MapContainer>
