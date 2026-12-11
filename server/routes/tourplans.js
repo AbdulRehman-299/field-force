@@ -186,4 +186,5 @@ router.patch("/:id/decision", allowRoles("Manager"), async (req, res) => {
   }
 });
 
+export { validatePlanEntries, localCurrentMonth };
 export default router;

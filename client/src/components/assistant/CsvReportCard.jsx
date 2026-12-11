@@ -1,50 +1,16 @@
 import React, { useState } from "react";
-import { FileSpreadsheet, Download, Loader2 } from "lucide-react";
-import api from "../../api/client.js";
-import { useToast } from "../Toast.jsx";
+import { FileSpreadsheet, Download, Check } from "lucide-react";
 import { downloadCSV } from "../../utils/exporters.js";
-import { errMsg, fmtDate } from "../../utils/format.js";
-
-function saveBlob(filename, blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export default function CsvReportCard({ payload }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const filename = payload?.filename || "fieldforce_report.csv";
+  const ready = typeof payload?.csvContent === "string" && payload.csvContent.length > 0;
 
-  async function download() {
-    setBusy(true);
-    try {
-      if (payload?.csv) {
-        downloadCSV(filename, payload.csv);
-      } else {
-        const { data } = await api.get("/ai-tools/export-report", {
-          params: { type: payload.reportType, from: payload.from, to: payload.to, format: "csv" },
-          responseType: "blob",
-        });
-        saveBlob(filename, data);
-      }
-    } catch (err) {
-      let message = errMsg(err, "Could not download the report.");
-      const blob = err?.response?.data;
-      if (blob instanceof Blob) {
-        try {
-          message = JSON.parse(await blob.text()).message || message;
-        } catch {
-          // keep the generic message
-        }
-      }
-      toast.error(message);
-    } finally {
-      setBusy(false);
-    }
+  function download() {
+    downloadCSV(filename, payload.csvContent);
+    setDone(true);
+    setTimeout(() => setDone(false), 2500);
   }
 
   return (
@@ -54,7 +20,7 @@ export default function CsvReportCard({ payload }) {
         <div>
           <strong>{payload?.title || "Report"}</strong>
           <span>
-            {payload?.from && payload?.to ? `${fmtDate(payload.from)} – ${fmtDate(payload.to)}` : "Selected period"}
+            {[payload?.periodLabel, payload?.scopeLabel].filter(Boolean).join(" • ")}
             {typeof payload?.rowCount === "number" ? ` • ${payload.rowCount} row${payload.rowCount === 1 ? "" : "s"}` : ""}
           </span>
         </div>
@@ -72,9 +38,9 @@ export default function CsvReportCard({ payload }) {
       )}
 
       <div className="ai-card-foot">
-        <span className="hint">{filename}</span>
-        <button type="button" className="btn btn-primary btn-sm" onClick={download} disabled={busy}>
-          {busy ? <Loader2 className="spin" /> : <Download />} Download CSV
+        <span className="hint">{ready ? filename : "This older report has expired. Ask the assistant again."}</span>
+        <button type="button" className="btn btn-primary btn-sm" onClick={download} disabled={!ready}>
+          {done ? <Check /> : <Download />} {done ? "Downloaded" : payload?.buttonLabel || "Download CSV"}
         </button>
       </div>
     </div>

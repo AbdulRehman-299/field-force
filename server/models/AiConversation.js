@@ -5,7 +5,7 @@ const aiMessageSchema = new mongoose.Schema(
     role: { type: String, enum: ["user", "assistant"], required: true },
     content: { type: String, default: "" },
     metadata: {
-      type: { type: String, enum: ["text", "tour_plan_draft", "csv_report"], default: "text" },
+      type: { type: String, enum: ["text", "INVENTORY_WIDGET", "TOUR_PLAN_WIDGET", "CSV_EXPORT", "NEWSLETTER_WIDGET", "tour_plan_draft", "csv_report", "newsletter"], default: "text" },
       payload: { type: mongoose.Schema.Types.Mixed, default: null },
     },
     timestamp: { type: Date, default: Date.now },

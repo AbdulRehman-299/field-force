@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Plus, Trash2, Send, Loader2, CheckCircle2 } from "lucide-react";
+import { CalendarCheck, Plus, Trash2, Send, Loader2, CheckCircle2, X, AlertTriangle, Pill } from "lucide-react";
 import api from "../../api/client.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../Toast.jsx";
@@ -28,6 +28,10 @@ function toStop(s) {
     timeSlot: s.timeSlot || "",
     purpose: s.purpose || "",
     notes: s.notes || "",
+    classification: s.classification || "",
+    daysSince: s.daysSinceLastVisit ?? null,
+    neverVisited: Boolean(s.neverVisited),
+    samples: (s.samples || []).map((x) => ({ product: x.product, quantity: x.quantity })),
   };
 }
 
@@ -41,6 +45,7 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(payload?.submitted || null);
+  const locked = Boolean(done);
 
   const { data: contacts = [] } = useQuery({ queryKey: ["contacts"], queryFn: async () => (await api.get("/contacts")).data });
 
@@ -59,7 +64,7 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
 
   function addStop() {
     const last = stops[stops.length - 1];
-    setStops((prev) => [...prev, { uid: nextUid(), contact: "", contactName: "", date: last?.date || todayStr, timeSlot: "", purpose: "", notes: "" }]);
+    setStops((prev) => [...prev, { uid: nextUid(), contact: "", contactName: "", date: last?.date || todayStr, timeSlot: "", purpose: "", notes: "", classification: "", daysSince: null, neverVisited: false, samples: [] }]);
   }
 
   function validate() {
@@ -91,7 +96,10 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
     const finished = [];
     try {
       for (const [month, list] of [...byMonth.entries()].sort()) {
-        const entries = list.map(({ contact, date, timeSlot, purpose, notes }) => ({ contact, date, timeSlot, purpose: purpose.trim(), notes: notes.trim() }));
+        const entries = list.map(({ contact, date, timeSlot, purpose, notes, samples }) => {
+          const carry = samples.length ? `Samples to carry: ${samples.map((x) => `${x.product} x${x.quantity}`).join(", ")}` : "";
+          return { contact, date, timeSlot, purpose: purpose.trim(), notes: [notes.trim(), carry].filter(Boolean).join(" | ").slice(0, 300) };
+        });
         const { data: draft } = await api.post("/tourplans", { month, entries });
         finished.push(month);
         await api.put(`/tourplans/${draft._id}`, { status: "Pending" });
@@ -112,21 +120,6 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
     }
   }
 
-  if (done) {
-    return (
-      <div className="ai-card ai-card-done">
-        <CheckCircle2 aria-hidden="true" />
-        <div>
-          <strong>Tour plan submitted for approval</strong>
-          <p>
-            Your manager has been notified.{" "}
-            {done.planIds?.[0] && <Link to={`/mr/plan/${done.planIds[0]}`}>View plan</Link>}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const options = (s) => {
     const list = allowedContacts.some((c) => String(c._id) === s.contact) ? allowedContacts : [...allowedContacts, ...(nameById.get(s.contact) ? [nameById.get(s.contact)] : s.contact ? [{ _id: s.contact, name: s.contactName || "Selected contact", type: "" }] : [])];
     return list;
@@ -138,13 +131,13 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
         <span className="ai-card-ico"><CalendarCheck aria-hidden="true" /></span>
         <div>
           <strong>{payload?.title || "Suggested tour plan"}</strong>
-          <span>Edit anything you like, then submit it to your manager.</span>
+          <span>{payload?.area ? `Area: ${payload.area} • ` : ""}Edit anything you like, then send it to your manager.</span>
         </div>
       </div>
 
       <div className="ai-stops">
         {stops.map((s, i) => (
-          <fieldset className="ai-stop" key={s.uid} disabled={submitting}>
+          <fieldset className="ai-stop" key={s.uid} disabled={submitting || locked}>
             <legend className="sr-only">Stop {i + 1}</legend>
             <div className="ai-stop-top">
               <span className="ai-stop-n">{i + 1}</span>
@@ -160,6 +153,12 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
                 <Trash2 />
               </button>
             </div>
+            {(s.neverVisited || s.daysSince !== null || s.classification) && (
+              <div className="ai-stop-meta">
+                {s.neverVisited ? <span className="badge badge-sq badge-bad">Never visited</span> : s.daysSince !== null && <span className={`badge badge-sq ${s.daysSince > 30 ? "badge-warn" : "badge-muted"}`}>{s.daysSince} day{s.daysSince === 1 ? "" : "s"} since last visit</span>}
+                {s.classification && <span className="badge badge-sq badge-ok">Class {s.classification}</span>}
+              </div>
+            )}
             <div className="ai-stop-grid">
               <label className="field">
                 <span className="label">Date</span>
@@ -182,20 +181,46 @@ export default function TourPlanDraftCard({ payload, conversationId, messageId, 
                 <input className="input input-sm" maxLength={300} value={s.notes} onChange={(e) => update(s.uid, "notes", e.target.value)} placeholder="Anything to remember" />
               </label>
             </div>
+            {s.samples.length > 0 && (
+              <div className="ai-samples">
+                <Pill aria-hidden="true" />
+                <span>Carry:</span>
+                {s.samples.map((x) => (
+                  <span className="ai-sample" key={x.product}>
+                    {x.product} ×{x.quantity}
+                    {!locked && (
+                      <button type="button" aria-label={`Remove ${x.product} from this stop`} onClick={() => setStops((p) => p.map((y) => (y.uid === s.uid ? { ...y, samples: y.samples.filter((z) => z.product !== x.product) } : y)))}>
+                        <X />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
           </fieldset>
         ))}
         {stops.length === 0 && <p className="hint" style={{ padding: "6px 2px" }}>No stops left. Add one to continue.</p>}
       </div>
 
+      {payload?.stockWarning && (
+        <div className="alert ai-warn" role="note"><AlertTriangle aria-hidden="true" /> <span>{payload.stockWarning}</span></div>
+      )}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
       <div className="ai-card-foot">
-        <button type="button" className="btn btn-neutral btn-sm" onClick={addStop} disabled={submitting}>
+        <button type="button" className="btn btn-neutral btn-sm" onClick={addStop} disabled={submitting || locked}>
           <Plus /> Add stop
         </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={submit} disabled={submitting || stops.length === 0}>
-          {submitting ? <Loader2 className="spin" /> : <Send />} Submit Tour Plan Request
-        </button>
+        {locked ? (
+          <span className="ai-requested">
+            <button type="button" className="btn btn-primary btn-sm" disabled><CheckCircle2 /> Tour Plan Requested ✓</button>
+            {done.planIds?.[0] && <Link to={`/mr/plan/${done.planIds[0]}`}>View plan</Link>}
+          </span>
+        ) : (
+          <button type="button" className="btn btn-primary btn-sm" onClick={submit} disabled={submitting || stops.length === 0}>
+            {submitting ? <Loader2 className="spin" /> : <Send />} One-Click Request Tour Plan
+          </button>
+        )}
       </div>
     </div>
   );

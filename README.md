@@ -134,8 +134,6 @@ One-to-one chat between MR / Manager / Admin from the **Messages** page, powered
 2. In Chatwoot, point the inbox webhook to `https://<your-backend>/api/chat/webhook`.
 3. Endpoints: `GET /api/chat/users`, `POST /api/chat/conversations`, `GET|POST /api/chat/conversations/:id/messages`.
 
-## AI Assistant (n8n)
-`/assistant` is an AI chat for all roles, powered by an n8n workflow. Set `N8N_WEBHOOK_URL` in `server/.env` (see `server/.env.example`).
-Request/response contract, the three tool endpoints (`/api/ai-tools/search`, `/overdue-visits`, `/export-report`) and a minimal workflow
-are described in [`docs/n8n-ai-assistant.md`](docs/n8n-ai-assistant.md).
-
+## AI Assistant (n8n + Gemini)
+`/assistant` is a stock- and territory-aware copilot for all roles. It answers from live MongoDB data (sample stock, visit gaps, expenses, monthly KPIs) and shows interactive widgets: tour plan (one-click request to the manager), inventory, CSV export and newsletter.
+Set `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` and `AI_TOOLS_BASE_URL` in `server/.env` (see `server/.env.example`). The exact n8n nodes, tool configs and System Prompt are in [`docs/n8n-ai-assistant.md`](docs/n8n-ai-assistant.md).

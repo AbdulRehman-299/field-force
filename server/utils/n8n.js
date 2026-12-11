@@ -1,5 +1,15 @@
 const DEFAULT_TIMEOUT_MS = 60000;
-const CARD_TYPES = ["text", "tour_plan_draft", "csv_report"];
+const ACTION_TYPES = {
+  INVENTORY_WIDGET: "INVENTORY_WIDGET",
+  TOUR_PLAN_WIDGET: "TOUR_PLAN_WIDGET",
+  CSV_EXPORT: "CSV_EXPORT",
+  NEWSLETTER_WIDGET: "NEWSLETTER_WIDGET",
+  // names used by the first version of the assistant
+  INVENTORY: "INVENTORY_WIDGET",
+  TOUR_PLAN_DRAFT: "TOUR_PLAN_WIDGET",
+  CSV_REPORT: "CSV_EXPORT",
+  NEWSLETTER: "NEWSLETTER_WIDGET",
+};
 
 export class N8nError extends Error {
   constructor(message, status = 502) {
@@ -13,22 +23,22 @@ export function isN8nConfigured() {
   return Boolean(process.env.N8N_WEBHOOK_URL);
 }
 
-/** Accepts the shapes n8n commonly returns (object, one-item array, AI Agent `output`) and returns { content, type, payload }. */
+/**
+ * Accepts every shape n8n commonly returns (object, one-item array, AI Agent `output`, plain string) and returns
+ * { content, action } where action is { type, payload } or null. `{ reply }` alone keeps working.
+ */
 export function normalizeN8nResponse(data) {
   const body = Array.isArray(data) ? data[0] : data;
-  if (typeof body === "string") return { content: body, type: "text", payload: null };
-  if (!body || typeof body !== "object") return { content: "", type: "text", payload: null };
+  if (typeof body === "string") return { content: body, action: null };
+  if (!body || typeof body !== "object") return { content: "", action: null };
 
-  const card = body.card && typeof body.card === "object" ? body.card : {};
-  const type = card.type || body.type || body.metadata?.type;
-  const payload = card.payload ?? body.payload ?? body.metadata?.payload ?? null;
+  const raw = body.action || body.card || (body.type && body.payload ? { type: body.type, payload: body.payload } : null) || (body.metadata?.type ? body.metadata : null);
+  const type = raw && ACTION_TYPES[String(raw.type || "").toUpperCase()];
   const content = body.reply ?? body.output ?? body.text ?? body.message ?? body.content ?? "";
 
-  const safeType = CARD_TYPES.includes(type) ? type : "text";
   return {
     content: typeof content === "string" ? content : JSON.stringify(content),
-    type: safeType,
-    payload: safeType === "text" ? null : payload,
+    action: type && raw.payload && typeof raw.payload === "object" ? { type, payload: raw.payload } : null,
   };
 }
 

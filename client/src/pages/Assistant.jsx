@@ -8,12 +8,14 @@ import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import Markdown from "../utils/markdown.jsx";
 import TourPlanDraftCard from "../components/assistant/TourPlanDraftCard.jsx";
 import CsvReportCard from "../components/assistant/CsvReportCard.jsx";
+import NewsletterCard from "../components/assistant/NewsletterCard.jsx";
+import InventoryCard from "../components/assistant/InventoryCard.jsx";
 import { errMsg, fmtTime, timeAgo } from "../utils/format.js";
 
 const SUGGESTIONS = {
-  MR: ["Which doctors am I overdue to visit?", "Draft a tour plan for my overdue contacts", "Show my recent visits"],
-  Manager: ["Summarise my team's visits this month", "Which tour plans are waiting for approval?", "Find visits that mention a product"],
-  Admin: ["Export this month's visit report", "Give me an expense report for last month", "Which products sold the most this quarter?"],
+  MR: ["Mujhe batao kis doctor se milna chahiye? Tour plan bana do", "Mere paas kaunsa sample stock hai?", "Mera is mahine ka expense CSV do", "Is mahine ka newsletter likho"],
+  Manager: ["Team ka sample stock dikhao", "Mere team ka expense CSV do", "Team is mahine kaisi chal rahi hai?", "Is mahine ka team newsletter likho"],
+  Admin: ["Company ka sample stock dikhao", "Is mahine ka expense report CSV do", "Company is mahine kaisi chal rahi hai?", "Is mahine ka company newsletter likho"],
 };
 
 function useDismiss(open, close) {
@@ -32,8 +34,11 @@ function useDismiss(open, close) {
   return ref;
 }
 
+const LEGACY_TYPES = { tour_plan_draft: "TOUR_PLAN_WIDGET", csv_report: "CSV_EXPORT", newsletter: "NEWSLETTER_WIDGET", inventory: "INVENTORY_WIDGET" };
+
 function AssistantMessage({ message, conversationId, onPatchPayload }) {
-  const type = message.metadata?.type || "text";
+  const rawType = message.metadata?.type || "text";
+  const type = LEGACY_TYPES[rawType] || rawType;
   const payload = message.metadata?.payload;
   return (
     <div className="ai-row">
@@ -44,7 +49,7 @@ function AssistantMessage({ message, conversationId, onPatchPayload }) {
             <Markdown text={message.content} />
           </div>
         )}
-        {type === "tour_plan_draft" && payload && (
+        {type === "TOUR_PLAN_WIDGET" && payload && (
           <TourPlanDraftCard
             payload={payload}
             conversationId={conversationId}
@@ -52,7 +57,9 @@ function AssistantMessage({ message, conversationId, onPatchPayload }) {
             onSubmitted={(submitted) => onPatchPayload(message._id, { submitted })}
           />
         )}
-        {type === "csv_report" && payload && <CsvReportCard payload={payload} />}
+        {type === "CSV_EXPORT" && payload && <CsvReportCard payload={payload} />}
+        {type === "NEWSLETTER_WIDGET" && payload && <NewsletterCard payload={payload} />}
+        {type === "INVENTORY_WIDGET" && payload && <InventoryCard payload={payload} />}
         <time className="ai-time" dateTime={message.timestamp}>{fmtTime(message.timestamp)}</time>
       </div>
     </div>
