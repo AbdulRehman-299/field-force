@@ -11,7 +11,6 @@ import { getSettings } from "./settings.js";
 import { ymd } from "./dates.js";
 import { loadProducts, loadSold, loadTargets, mrRows } from "./sales.js";
 import { notify } from "./notify.js";
-import { sendTourPlanSubmittedEmail } from "./mailer.js";
 import { validatePlanEntries, localCurrentMonth } from "../routes/tourplans.js";
 
 // Data layer behind the AI assistant. Every function takes a "context" built by buildCtx(), which has already
@@ -82,20 +81,25 @@ async function scopeOfUser(u, isSelf) {
 /** Resolves who the request is about and proves the requester may see them. Throws ToolError otherwise. */
 export async function buildCtx(requester, { userId, mr } = {}) {
   let target = requester;
+  const cleanMr = String(mr || "").trim();
+  const isAllOrSelf =
+    !cleanMr ||
+    ["all", "company", "company-wide", "everyone"].includes(cleanMr.toLowerCase()) ||
+    cleanMr.toLowerCase() === String(requester.name || "").trim().toLowerCase();
 
   if (userId && String(userId) !== String(requester._id)) {
     if (!mongoose.isValidObjectId(userId)) throw new ToolError("userId is not valid.", 400);
     const found = await User.findOne({ _id: userId, isActive: true }).select("name role territory manager employeeCode");
     if (!found || !(await canView(requester, found))) throw new ToolError("You are not allowed to access that user's data.", 403);
     target = found;
-  } else if (mr && requester.role !== "MR") {
-    const candidates = await User.find({ role: "MR", isActive: true, name: new RegExp(escapeRegex(String(mr).slice(0, 60)), "i") })
+  } else if (!isAllOrSelf && requester.role !== "MR") {
+    const candidates = await User.find({ role: "MR", isActive: true, name: new RegExp(escapeRegex(cleanMr.slice(0, 60)), "i") })
       .select("name role territory manager employeeCode")
       .limit(10);
     const allowed = [];
     for (const c of candidates) if (await canView(requester, c)) allowed.push(c);
-    if (!allowed.length) throw new ToolError(`No representative matching "${mr}" in your scope.`, 404);
-    if (allowed.length > 1) throw new ToolError(`More than one representative matches "${mr}": ${allowed.map((a) => a.name).join(", ")}. Be more specific.`, 409);
+    if (!allowed.length) throw new ToolError(`No representative matching "${cleanMr}" in your scope.`, 404);
+    if (allowed.length > 1) throw new ToolError(`More than one representative matches "${cleanMr}": ${allowed.map((a) => a.name).join(", ")}. Be more specific.`, 409);
     target = allowed[0];
   }
 
@@ -255,18 +259,26 @@ export async function getInventory(ctx, { query } = {}) {
 /** Doctors in the MR's territory ranked by visit gap, matched with the samples the MR actually holds. */
 export async function getDoctorInsights(ctx, { limit, perDay, startDate } = {}) {
   const mr = ctx.target;
-  if (mr.role !== "MR") throw new ToolError("Doctor insights are per medical representative. Tell me which MR you mean.", 400);
+  const isSingleMr = mr.role === "MR";
 
   const max = clamp(parseInt(limit, 10) || 8, 1, 20);
   const perDayN = clamp(parseInt(perDay, 10) || 4, 1, SLOTS.length);
   const today = dayStart(new Date());
-  const territories = parseTerritories(mr.territory);
+
+  // Scope: single MR -> unki territory; Manager -> team scope; Admin -> poori company (ctx.territories = null, ctx.userIds = null)
+  const docFilter = isSingleMr
+    ? territoryFilter((() => { const t = parseTerritories(mr.territory); return t.length ? t : null; })())
+    : territoryFilter(ctx.territories);
+  const userScope = isSingleMr ? { user: mr._id } : scopeOf(ctx.userIds);
 
   const [contacts, lastVisits, openPlans, stocks, products, settings] = await Promise.all([
-    Doctor.find(territoryFilter(territories.length ? territories : null)).lean(),
-    CallLog.aggregate([{ $match: { user: mr._id, verification: { $ne: "Rejected" } } }, { $group: { _id: "$contact", lastVisit: { $max: "$visitDate" }, visits: { $sum: 1 } } }]),
-    TourPlan.find({ user: mr._id, status: { $in: ["Draft", "Pending", "Approved"] } }).select("entries").lean(),
-    SampleStock.find({ user: mr._id }).lean(),
+    Doctor.find(docFilter).lean(),
+    CallLog.aggregate([
+      { $match: { ...userScope, verification: { $ne: "Rejected" } } },
+      { $group: { _id: "$contact", lastVisit: { $max: "$visitDate" }, visits: { $sum: 1 } } },
+    ]),
+    TourPlan.find({ ...userScope, status: { $in: ["Draft", "Pending", "Approved"] } }).select("entries").lean(),
+    SampleStock.find(userScope).lean(),
     Product.find().lean(),
     getSettings(),
   ]);
@@ -295,10 +307,9 @@ export async function getDoctorInsights(ctx, { limit, perDay, startDate } = {}) 
     });
   const picked = rows.slice(0, max);
 
-  // Which products were already pitched to each doctor (so we suggest something new first)
   const pitched = new Map();
   if (picked.length) {
-    const history = await CallLog.find({ user: mr._id, contact: { $in: picked.map((r) => r.contact._id) } }).select("contact productsDiscussed samplesGiven").lean();
+    const history = await CallLog.find({ ...userScope, contact: { $in: picked.map((r) => r.contact._id) } }).select("contact productsDiscussed samplesGiven").lean();
     history.forEach((h) => {
       const set = pitched.get(String(h.contact)) || new Set();
       (h.productsDiscussed || []).forEach((p) => set.add(String(p)));
@@ -307,9 +318,13 @@ export async function getDoctorInsights(ctx, { limit, perDay, startDate } = {}) 
     });
   }
 
-  // In-stock pool: suggestions never promise more than the MR holds
+  // Aggregate stock across scope (single MR or company-wide)
   const productById = new Map(products.map((p) => [String(p._id), p]));
-  const stockQty = new Map(stocks.map((s) => [String(s.product), s.quantity || 0]));
+  const stockQty = new Map();
+  stocks.forEach((s) => {
+    const pid = String(s.product);
+    stockQty.set(pid, (stockQty.get(pid) || 0) + (s.quantity || 0));
+  });
   const pool = new Map([...stockQty].filter(([id, q]) => q > 0 && productById.has(id)));
   const carry = new Map();
 
@@ -362,10 +377,11 @@ export async function getDoctorInsights(ctx, { limit, perDay, startDate } = {}) 
   const carryList = [...carry].map(([id, quantity]) => ({ productId: id, product: productById.get(id).name, quantity, inStock: stockQty.get(id) }));
   const stockUnits = [...stockQty.values()].reduce((a, b) => a + b, 0);
   const threshold = lowStockThreshold();
-  const stockWarning = stockUnits === 0 ? "No sample stock is allocated to you right now, so no samples are suggested. Ask your manager to allocate stock." : null;
+  const stockWarning = stockUnits === 0 ? "No sample stock is allocated in this scope right now." : null;
 
   const data = {
-    mr: { name: mr.name, territory: mr.territory || "" },
+    scope: ctx.label,
+    mr: isSingleMr ? { name: mr.name, territory: mr.territory || "" } : null,
     today: ymd(today),
     summary: { contactsConsidered: rows.length, neverVisited: rows.filter((r) => r.daysSince === null).length, alreadyPlannedSkipped: alreadyPlanned.size },
     stock: { totalUnits: stockUnits, inStockProducts: [...stockQty].filter(([, q]) => q > threshold).length, lowProducts: [...stockQty].filter(([, q]) => q > 0 && q <= threshold).length, warning: stockWarning },
@@ -374,7 +390,7 @@ export async function getDoctorInsights(ctx, { limit, perDay, startDate } = {}) 
   };
 
   const widget =
-    ctx.isSelf && mr.role === "MR"
+    ctx.isSelf && isSingleMr
       ? { type: "TOUR_PLAN_WIDGET", payload: { title: "Suggested tour plan", area: mr.territory || "All areas", stops, carry: carryList, stockWarning, generatedAt: new Date().toISOString() } }
       : null;
 
@@ -845,7 +861,6 @@ export async function createTourPlan(requester, { stops, submit } = {}) {
     const plan = await TourPlan.create({ user: requester._id, month, entries, status: submit ? "Pending" : "Draft" });
     if (submit && requester.manager) {
       await notify(requester.manager, { title: "Tour plan awaiting approval", text: `${requester.name}: ${plan.month}`, link: `/manager/approvals/plans/${plan._id}`, type: "plan" });
-      void sendTourPlanSubmittedEmail({ plan, mr: requester });
     }
     plans.push({ id: plan._id, month: plan.month, status: plan.status, stops: entries.length });
   }
