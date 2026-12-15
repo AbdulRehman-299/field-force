@@ -11,6 +11,7 @@ import { protect, allowRoles } from "../middleware/auth.js";
 import { validatePassword } from "../utils/password.js";
 import { audit } from "../utils/audit.js";
 import { notify } from "../utils/notify.js";
+import { sendWelcomeUserEmail, sendAdminPasswordResetEmail } from "../utils/mailer.js";
 
 const router = express.Router();
 router.use(protect);
@@ -47,6 +48,7 @@ router.post("/", allowRoles("Admin"), async (req, res) => {
     delete safe.password;
     delete safe.passwordCipher;
     await audit(req, "Created user", "User", user._id, `${user.name} (${user.role})`);
+    void sendWelcomeUserEmail({ user, password });
     res.status(201).json(safe);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -60,6 +62,7 @@ router.put("/:id", allowRoles("Admin"), async (req, res) => {
     delete update._id;
     delete update.passwordCipher;
     const before = await User.findById(req.params.id).select("manager territory name");
+    const assignedPassword = update.password ? String(update.password) : "";
     if (update.password) {
       const pwErr = validatePassword(update.password);
       if (pwErr) return res.status(400).json({ message: pwErr });
@@ -77,6 +80,9 @@ router.put("/:id", allowRoles("Admin"), async (req, res) => {
     await audit(req, "Updated user", "User", user._id, `${user.name}${changes.length ? " - " + changes.join(", ") : ""}`);
     if (changes.some((c) => c.includes("reassigned") || c.includes("territory"))) {
       await notify(user._id, { title: "Your assignment was updated", text: changes.join(", "), link: "/", type: "info" });
+    }
+    if (assignedPassword && user) {
+      void sendAdminPasswordResetEmail({ user, newPassword: assignedPassword });
     }
     res.json(user);
   } catch (err) {
@@ -126,8 +132,8 @@ router.get("/:id", async (req, res) => {
         : Promise.resolve([]),
       CallLog.find({ user: user._id })
         .populate("contact", "name type specialty clinicName territory")
-        .populate("productsDiscussed", "name category")
-        .populate("samplesGiven.product", "name category")
+        .populate("productsDiscussed", "name category imageUrl")
+        .populate("samplesGiven.product", "name category imageUrl")
         .sort({ visitDate: -1 }),
       Expense.find({ user: user._id }).sort({ date: -1 }),
       Attendance.find({ user: user._id }).sort({ date: -1 }),

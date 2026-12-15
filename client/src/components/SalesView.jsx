@@ -1,5 +1,6 @@
 import React from "react";
 import { fmtMoney } from "../utils/format.js";
+import { ProductWho } from "./ui.jsx";
 
 const pctText = (p) => (p == null ? "—" : `${p}%`);
 
@@ -21,7 +22,7 @@ export default function SalesView({ data, showName = true }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.product._id}>
-                <td className="strong">{r.product.name}</td>
+                <td className="strong"><ProductWho product={r.product} nameClass="" /></td>
                 <td className="r num">{fmtMoney(r.product.price)}</td>
                 <td className="r num">{r.targetQty}</td>
                 <td className="r num strong">{r.soldQty}</td>

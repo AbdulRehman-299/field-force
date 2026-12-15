@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Target } from "lucide-react";
 import api from "../../api/client.js";
-import { PageHeader } from "../../components/ui.jsx";
+import { PageHeader, ProductWho } from "../../components/ui.jsx";
 import { fmtMoney } from "../../utils/format.js";
 
 function Bar({ p }) {
@@ -44,7 +44,7 @@ export default function MrTargets() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.product._id}>
-                  <td data-label="Product"><div className="strong">{r.product.name}</div><div className="who-sub">{fmtMoney(r.product.price)} per pack</div></td>
+                  <td data-label="Product"><ProductWho product={r.product} nameClass="strong" sub={`${fmtMoney(r.product.price)} per pack`} /></td>
                   <td data-label="Target packs" className="r num">{r.targetQty}</td>
                   <td data-label="Sold" className="r num strong">{r.soldQty}</td>
                   <td data-label="Remaining" className="r num">{r.targetQty ? r.remainingQty : "—"}</td>

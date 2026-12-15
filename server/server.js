@@ -20,6 +20,7 @@ import targetRoutes from "./routes/targets.js";
 import stockRoutes from "./routes/stock.js";
 import salesRoutes from "./routes/sales.js";
 import { ensureProductPrices, resetTodayAttendanceOnce } from "./utils/migrations.js";
+import { normalizeSampleStock } from "./utils/sampleStock.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import aiChatRoutes from "./routes/aiChat.js";
 import aiToolRoutes from "./routes/aiTools.js";
@@ -83,5 +84,6 @@ connectDB().then(() => {
   app.listen(PORT, () => console.log(`FieldForce server running on port ${PORT}`));
   scheduleRetention();
   ensureProductPrices();
+  normalizeSampleStock();
   resetTodayAttendanceOnce();
 });

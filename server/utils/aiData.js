@@ -11,6 +11,7 @@ import { getSettings } from "./settings.js";
 import { ymd } from "./dates.js";
 import { loadProducts, loadSold, loadTargets, mrRows } from "./sales.js";
 import { notify } from "./notify.js";
+import { sendTourPlanSubmittedEmail } from "./mailer.js";
 import { validatePlanEntries, localCurrentMonth } from "../routes/tourplans.js";
 
 // Data layer behind the AI assistant. Every function takes a "context" built by buildCtx(), which has already
@@ -195,7 +196,7 @@ export async function getInventory(ctx, { query } = {}) {
   const items = products.map((p) => {
     const holders = mrs.map((m) => ({ name: m.name, quantity: qty.get(`${m._id}:${p._id}`) || 0 })).sort((a, b) => b.quantity - a.quantity);
     const total = holders.reduce((a, h) => a + h.quantity, 0);
-    const base = { productId: p._id, product: p.name, category: p.category || "", price: p.price || 0, quantity: total };
+    const base = { productId: p._id, product: p.name, imageUrl: p.imageUrl || "", category: p.category || "", price: p.price || 0, quantity: total };
     if (single) return { ...base, status: stockStatus(total, threshold) };
     return {
       ...base,
@@ -844,6 +845,7 @@ export async function createTourPlan(requester, { stops, submit } = {}) {
     const plan = await TourPlan.create({ user: requester._id, month, entries, status: submit ? "Pending" : "Draft" });
     if (submit && requester.manager) {
       await notify(requester.manager, { title: "Tour plan awaiting approval", text: `${requester.name}: ${plan.month}`, link: `/manager/approvals/plans/${plan._id}`, type: "plan" });
+      void sendTourPlanSubmittedEmail({ plan, mr: requester });
     }
     plans.push({ id: plan._id, month: plan.month, status: plan.status, stops: entries.length });
   }

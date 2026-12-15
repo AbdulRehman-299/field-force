@@ -6,6 +6,7 @@ const productSchema = new mongoose.Schema(
     category: { type: String, default: "" },
     description: { type: String, default: "" },
     price: { type: Number, default: 0, min: 0 }, // Rs. per pack
+    imageUrl: { type: String, default: "" }, // Cloudinary image link
   },
   { timestamps: true }
 );

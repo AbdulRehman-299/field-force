@@ -1,5 +1,6 @@
 import React from "react";
 import { Boxes, AlertTriangle, Info } from "lucide-react";
+import { ProductAvatar } from "../ui.jsx";
 
 const STATUS = {
   in_stock: { label: "In stock", cls: "badge-ok" },
@@ -54,8 +55,13 @@ export default function InventoryCard({ payload }) {
               {items.map((i) => (
                 <tr key={i.productId}>
                   <td>
-                    <strong>{i.product}</strong>
-                    {i.category && <div className="hint">{i.category}</div>}
+                    <div className="who" style={{ gap: 10 }}>
+                      <ProductAvatar product={{ name: i.product, imageUrl: i.imageUrl }} size="sm" />
+                      <div>
+                        <strong>{i.product}</strong>
+                        {i.category && <div className="hint">{i.category}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td className="r"><strong>{i.quantity}</strong></td>
                   <td><span className={`badge badge-sq ${STATUS[i.status]?.cls}`}>{STATUS[i.status]?.label}</span></td>

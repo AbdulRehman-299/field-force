@@ -52,8 +52,8 @@ router.get("/:id", async (req, res) => {
 
     const visits = await CallLog.find(visitFilter)
       .populate("user", "name employeeCode territory")
-      .populate("productsDiscussed", "name category")
-      .populate("samplesGiven.product", "name category")
+      .populate("productsDiscussed", "name category imageUrl")
+      .populate("samplesGiven.product", "name category imageUrl")
       .sort({ visitDate: -1 });
 
     res.json({ contact, visits });

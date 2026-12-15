@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import api from "../../api/client.js";
 import StatusChip from "../../components/StatusChip.jsx";
-import { EmptyState, PageHeader } from "../../components/ui.jsx";
+import { EmptyState, PageHeader, ProductAvatar } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { errMsg, fmtDate, fmtMonth } from "../../utils/format.js";
 import { enqueue, isNetworkError } from "../../utils/offlineQueue.js";
@@ -135,11 +135,24 @@ export default function MrLogVisit() {
         });
         await api.put(`/tourplans/${plan._id}`, { entries: updatedEntries });
       }
+      const left = res.data?.stockLeft || [];
+      if (left.length) {
+        // Show the new sample numbers straight away, then let the normal refresh confirm them.
+        queryClient.setQueryData(["stock-mine"], (old = []) =>
+          old.map((s) => {
+            const l = left.find((x) => String(x.product) === String(s.product?._id));
+            return l ? { ...s, quantity: l.quantity } : s;
+          })
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ["dashboard-mr"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-mine"] });
+      queryClient.invalidateQueries({ queryKey: ["stock"] });
       queryClient.invalidateQueries({ queryKey: ["calllogs"] });
       queryClient.invalidateQueries({ queryKey: ["tourplans"] });
       if (planId) queryClient.invalidateQueries({ queryKey: ["tourplan", planId] });
-      toast.success(`Visit to ${contact?.name || "contact"} logged.`);
+      const leftText = left.map((l) => `${products.find((p) => p._id === String(l.product))?.name || "Product"}: ${l.quantity}`).join(", ");
+      toast.success(`Visit to ${contact?.name || "contact"} logged.${leftText ? ` Samples left - ${leftText}.` : ""}`);
       navigate(`/mr/visits/${res.data._id}`, { replace: true });
     },
   });
@@ -274,6 +287,7 @@ export default function MrLogVisit() {
                       />
                       <span className="pick-face">
                         <Check aria-hidden="true" />
+                        <ProductAvatar product={p} size="xs" />
                         {p.name}
                       </span>
                     </label>
@@ -292,7 +306,7 @@ export default function MrLogVisit() {
                       const prod = products.find((p) => p._id === id);
                       return (
                         <div key={id} className="plan-entry">
-                          <strong>{prod?.name}</strong>
+                          <strong className="who" style={{ gap: 10 }}><ProductAvatar product={prod} size="sm" />{prod?.name}</strong>
                           <input
                             type="number"
                             min="0"
@@ -304,11 +318,6 @@ export default function MrLogVisit() {
                             onChange={(e) => setQty(id, e.target.value)}
                             placeholder="0"
                           />
-                          {(Number(samples[id]) || 0) > have && (
-                            <span style={{ color: "var(--red-fg, #c92a2a)", fontSize: 12.5, flexBasis: "100%" }}>
-                              {have === 0 ? "No samples of this product are allocated to you." : `Only ${have} available.`}
-                            </span>
-                          )}
                         </div>
                       );
                     })}
@@ -325,7 +334,7 @@ export default function MrLogVisit() {
                       const have = stockOf(id);
                       return (
                         <div key={id} className="plan-entry">
-                          <strong>{prod?.name}<span className="hint" style={{ marginLeft: 8, fontWeight: 400 }}>You have: {have}</span></strong>
+                          <strong className="who" style={{ gap: 10 }}><ProductAvatar product={prod} size="sm" /><span>{prod?.name}<span className="hint" style={{ marginLeft: 8, fontWeight: 400 }}>You have: {have}</span></span></strong>
                           <input
                             type="number"
                             min="0"
@@ -339,6 +348,11 @@ export default function MrLogVisit() {
                             onChange={(e) => setSamples((q) => ({ ...q, [id]: e.target.value }))}
                             placeholder="0"
                           />
+                          {(Number(samples[id]) || 0) > have && (
+                            <span style={{ color: "var(--red-fg, #c92a2a)", fontSize: 12.5, flexBasis: "100%" }}>
+                              {have === 0 ? "No samples of this product are allocated to you." : `Only ${have} available.`}
+                            </span>
+                          )}
                         </div>
                       );
                     })}

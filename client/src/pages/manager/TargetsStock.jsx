@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Target as TargetIcon, Package, Loader2, ChevronRight } from "lucide-react";
 import api from "../../api/client.js";
 import Modal from "../../components/Modal.jsx";
-import { PageHeader, RowSkeleton, TableEmpty } from "../../components/ui.jsx";
+import { PageHeader, RowSkeleton, TableEmpty, ProductWho } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { errMsg, fmtMoney, fmtMonth } from "../../utils/format.js";
 
@@ -36,7 +36,7 @@ function AssignModal({ row, month, products, onClose }) {
           <tbody>
             {lines.map(({ p, q }) => (
               <tr key={p._id}>
-                <td className="strong">{p.name}</td>
+                <td className="strong"><ProductWho product={p} nameClass="" /></td>
                 <td className="r num">{fmtMoney(p.price)}</td>
                 <td className="r"><input className="input" type="number" min="0" step="1" inputMode="numeric" style={{ width: 110 }} aria-label={`Packs of ${p.name}`} value={qty[p._id]} onChange={(e) => setQty({ ...qty, [p._id]: e.target.value })} placeholder="0" /></td>
                 <td className="r num strong">{fmtMoney(q * (p.price || 0))}</td>
@@ -152,7 +152,7 @@ function StockTab() {
                   <tbody>
                     {products.map((p) => (
                       <tr key={p._id}>
-                        <td className="strong">{p.name}</td>
+                        <td className="strong"><ProductWho product={p} nameClass="" /></td>
                         <td>{p.category || "—"}</td>
                         <td className="r"><input className="input" type="number" min="0" step="1" style={{ width: 120 }} aria-label={`Samples of ${p.name}`} value={qty[p._id] ?? "0"} onChange={(e) => setQty({ ...qty, [p._id]: e.target.value })} /></td>
                       </tr>
@@ -178,7 +178,7 @@ function StockTab() {
               {stock.filter((s) => s.quantity > 0 || true).map((s) => (
                 <tr key={s._id}>
                   <td data-label="Representative" className="strong">{s.user?.name}</td>
-                  <td data-label="Product">{s.product?.name}</td>
+                  <td data-label="Product"><ProductWho product={s.product} nameClass="" /></td>
                   <td data-label="In stock" className="r num"><strong>{s.quantity}</strong>{s.quantity <= 5 && <span className="badge badge-warn" style={{ marginLeft: 8 }}>Low</span>}</td>
                 </tr>
               ))}

@@ -49,7 +49,7 @@ export async function loadTargets(userIds, month) {
 }
 
 export async function loadProducts() {
-  const products = await Product.find().sort({ name: 1 }).select("name category price");
+  const products = await Product.find().sort({ name: 1 }).select("name category price imageUrl");
   return products;
 }
 
@@ -60,7 +60,7 @@ export function mrRows({ userId, products, sold, targets }) {
     const soldQty = sold.get(`${userId}|${p._id}`) || 0;
     const targetQty = targets.get(`${userId}|${p._id}`) || 0;
     return {
-      product: { _id: p._id, name: p.name, category: p.category, price },
+      product: { _id: p._id, name: p.name, category: p.category, price, imageUrl: p.imageUrl || "" },
       targetQty,
       soldQty,
       remainingQty: Math.max(0, targetQty - soldQty),

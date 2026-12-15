@@ -8,6 +8,7 @@ import { validatePassword } from "../utils/password.js";
 import { rateLimit } from "../utils/security.js";
 import { notify, adminIds } from "../utils/notify.js";
 import { audit } from "../utils/audit.js";
+import { sendForgotPasswordAdminEmail } from "../utils/mailer.js";
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, message: "Too many login attempts. Please wait a few minutes." });
 const forgotLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: "Too many requests. Please wait a few minutes." });
@@ -91,6 +92,7 @@ router.post("/forgot", forgotLimiter, async (req, res) => {
         link: `/admin/users/${user._id}`,
         type: "security",
       });
+      void sendForgotPasswordAdminEmail({ user, requestedAt: new Date() });
     }
     res.json({ message: "If this email belongs to an account, the administrator has been notified and will reset the password." });
   } catch (err) {

@@ -30,7 +30,7 @@ router.get("/:id", async (req, res) => {
     const visits = await CallLog.find(filter)
       .populate("user", "name employeeCode territory")
       .populate("contact", "name type specialty territory")
-      .populate("samplesGiven.product", "name")
+      .populate("samplesGiven.product", "name imageUrl")
       .sort({ visitDate: -1 });
 
     res.json({ product, visits });
@@ -41,11 +41,11 @@ router.get("/:id", async (req, res) => {
 
 router.post("/", allowRoles("Admin"), async (req, res) => {
   try {
-    const { name, category, description } = req.body;
+    const { name, category, description, imageUrl } = req.body;
     if (!String(name || "").trim()) return res.status(400).json({ message: "Product name is required." });
     const price = cleanPrice(req.body.price ?? 0);
     if (price === null) return res.status(400).json({ message: "Enter a valid price." });
-    const product = await Product.create({ name: String(name).trim(), category, description, price });
+    const product = await Product.create({ name: String(name).trim(), category, description, price, imageUrl });
     await audit(req, "Added product", "Product", product._id, `${product.name} at Rs. ${price}`);
     res.status(201).json(product);
   } catch (err) {

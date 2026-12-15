@@ -14,14 +14,13 @@ import {
   ArrowRight,
   ChevronRight,
   ClipboardList,
-  Package,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/client.js";
 import KpiCard from "../../components/KpiCard.jsx";
 import AttendanceBadge from "../../components/AttendanceBadge.jsx";
 import StatusChip from "../../components/StatusChip.jsx";
-import { PageHeader, TableEmpty, RowSkeleton } from "../../components/ui.jsx";
+import { PageHeader, TableEmpty, RowSkeleton, ProductInlineList } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { errMsg, fmtCsvDate, fmtDate, fmtMonth, fmtTime, firstName } from "../../utils/format.js";
@@ -56,7 +55,6 @@ export default function MrHome() {
   const { data: due = [] } = useQuery({ queryKey: ["contacts-due"], queryFn: async () => (await api.get("/contacts/due")).data });
   const myTarget = targetData?.rows?.[0];
   const { data: attStatus } = useQuery({ queryKey: ["attendance-status"], queryFn: async () => (await api.get("/attendance/status")).data });
-  const { data: stockMine = [] } = useQuery({ queryKey: ["stock-mine"], queryFn: async () => (await api.get("/stock/mine")).data });
 
   const { data: logs = [], isLoading: logsLoading } = useQuery({
     queryKey: ["calllogs"],
@@ -171,7 +169,7 @@ export default function MrHome() {
         )}
       </PageHeader>
 
-      {myTarget || due.length > 0 || stockMine.length > 0 ? (
+      {myTarget || due.length > 0 ? (
         <div className="grid grid-even">
           {myTarget && myTarget.targetValue > 0 && (
             <section className="card card-pad" aria-label="Monthly target">
@@ -182,17 +180,6 @@ export default function MrHome() {
                 <div style={{ width: `${Math.min(100, myTarget.percent || 0)}%`, height: "100%", borderRadius: 99, background: "var(--green-600, #0c8f68)" }} />
               </div>
               <Link to="/mr/targets" className="hint" style={{ display: "inline-block", marginTop: 10, textDecoration: "underline" }}>Product-wise targets</Link>
-            </section>
-          )}
-          {stockMine.length > 0 && (
-            <section className="card card-pad" aria-label="My samples">
-              <h2 className="card-title"><Package aria-hidden="true" /> My samples</h2>
-              <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 6 }}>
-                {stockMine.slice(0, 5).map((s) => (
-                  <li key={s._id} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}><span>{s.product?.name}</span><strong>{s.quantity}</strong></li>
-                ))}
-              </ul>
-              <Link to="/mr/samples" className="hint" style={{ display: "inline-block", marginTop: 10, textDecoration: "underline" }}>View all</Link>
             </section>
           )}
           {due.length > 0 && (
@@ -413,7 +400,7 @@ export default function MrHome() {
                       )}
                     </td>
                     <td data-label="Products" className="muted" style={{ maxWidth: 220 }}>
-                      {l.productsDiscussed?.map((p) => p.name).filter(Boolean).join(", ") || "—"}
+                      <ProductInlineList products={l.productsDiscussed} />
                     </td>
                     <td data-label="Notes" className="muted" style={{ maxWidth: 240 }}>
                       <span

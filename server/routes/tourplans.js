@@ -5,6 +5,7 @@ import User from "../models/User.js";
 import { protect, allowRoles } from "../middleware/auth.js";
 import { notify } from "../utils/notify.js";
 import { audit } from "../utils/audit.js";
+import { sendTourPlanSubmittedEmail, sendTourPlanApprovedEmail } from "../utils/mailer.js";
 
 const router = express.Router();
 router.use(protect);
@@ -159,6 +160,7 @@ router.put("/:id", allowRoles("MR"), async (req, res) => {
     await plan.save();
     if (req.body.status === "Pending" && req.user.manager) {
       await notify(req.user.manager, { title: "Tour plan awaiting approval", text: `${req.user.name}: ${plan.month}`, link: `/manager/approvals/plans/${plan._id}`, type: "plan" });
+      void sendTourPlanSubmittedEmail({ plan, mr: req.user });
     }
     res.json(plan);
   } catch (err) {
@@ -179,6 +181,9 @@ router.patch("/:id/decision", allowRoles("Manager"), async (req, res) => {
     plan.managerComment = comment || "";
     await plan.save();
     await notify(plan.user._id, { title: `Tour plan ${String(status).toLowerCase()}`, text: comment || plan.month, link: `/mr/plan/${plan._id}`, type: "plan" });
+    if (status === "Approved") {
+      void sendTourPlanApprovedEmail({ plan, mr: plan.user, manager: req.user });
+    }
     await audit(req, `Tour plan ${status}`, "TourPlan", plan._id, `${plan.user.name} ${plan.month}`);
     res.json(plan);
   } catch (err) {

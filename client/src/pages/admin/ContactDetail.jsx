@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, ClipboardList, MapPin, Pill, Stethoscope } from "lucide-react";
 import api from "../../api/client.js";
 import LahoreMap from "../../components/LahoreMap.jsx";
-import { Avatar, EmptyState, PageHeader, TableEmpty } from "../../components/ui.jsx";
+import { Avatar, EmptyState, PageHeader, TableEmpty, ProductInlineList } from "../../components/ui.jsx";
 import { errMsg, fmtDate, fmtTime } from "../../utils/format.js";
 
 export default function ContactDetail() {
@@ -185,7 +185,7 @@ export default function ContactDetail() {
                     </div>
                   </td>
                   <td data-label="Products" className="muted" style={{ maxWidth: 240 }}>
-                    {v.productsDiscussed?.map((p) => p.name).filter(Boolean).join(", ") || "—"}
+                    <ProductInlineList products={v.productsDiscussed} />
                   </td>
                   <td data-label="Notes" className="muted" style={{ maxWidth: 260 }}>
                     <span
