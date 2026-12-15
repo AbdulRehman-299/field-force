@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Package } from "lucide-react";
 import api from "../../api/client.js";
-import { PageHeader, RowSkeleton, TableEmpty } from "../../components/ui.jsx";
+import { PageHeader, RowSkeleton, TableEmpty, ProductWho } from "../../components/ui.jsx";
 
 export default function MrSamples() {
   const { data: stock = [], isLoading } = useQuery({ queryKey: ["stock-mine"], queryFn: async () => (await api.get("/stock/mine")).data });
@@ -19,7 +19,7 @@ export default function MrSamples() {
               {isLoading && <RowSkeleton colSpan={3} />}
               {stock.map((s) => (
                 <tr key={s._id}>
-                  <td data-label="Product" className="strong">{s.product?.name}</td>
+                  <td data-label="Product" className="strong"><ProductWho product={s.product} nameClass="" /></td>
                   <td data-label="Category">{s.product?.category || "—"}</td>
                   <td data-label="Available" className="r num strong">{s.quantity}{s.quantity <= 5 && <span className="badge badge-warn" style={{ marginLeft: 8 }}>Low</span>}</td>
                 </tr>

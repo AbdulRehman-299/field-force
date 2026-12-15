@@ -4,7 +4,7 @@ import { Eye, Users, Package, MapPin, Wallet } from "lucide-react";
 import api from "../api/client.js";
 import Modal from "../components/Modal.jsx";
 import SalesView, { TotalLine } from "../components/SalesView.jsx";
-import { PageHeader, RowSkeleton } from "../components/ui.jsx";
+import { PageHeader, RowSkeleton, ProductWho } from "../components/ui.jsx";
 import { fmtMoney } from "../utils/format.js";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -76,7 +76,7 @@ export default function Analytics() {
             {isLoading && <RowSkeleton colSpan={7} />}
             {(data?.byProduct || []).map((p) => (
               <tr key={p.product._id}>
-                <td data-label="Product" className="strong">{p.product.name}</td>
+                <td data-label="Product" className="strong"><ProductWho product={p.product} nameClass="" /></td>
                 <td data-label="Price" className="r num">{fmtMoney(p.product.price)}</td>
                 <td data-label="Packs sold" className="r num strong">{p.units}</td>
                 <td data-label="Packs allotted" className="r num">{p.targetUnits}</td>

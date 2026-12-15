@@ -207,7 +207,7 @@ export default function Layout({ navItems, portalLabel, children }) {
     <div className="app">
       <aside className="sidebar" aria-label="Primary">
         <div className="brand">
-          <Logo size={42} />
+          <Logo size={42} tone="light" />
           <div className="brand-text">
             <div className="brand-name">FieldForce</div>
             <div className="brand-portal">{portalLabel}</div>
@@ -223,20 +223,19 @@ export default function Layout({ navItems, portalLabel, children }) {
           ))}
         </nav>
 
-        <div className="sidebar-foot" aria-hidden="true">
-          <svg viewBox="0 0 256 190" preserveAspectRatio="none">
-            <path d="M0 62C62 66 142 104 256 190H0Z" fill="#F2FAF7" />
-            <path d="M0 108C58 106 126 138 188 190H0Z" fill="#E7F5F0" />
-          </svg>
-          <p className="sidebar-tagline">Driving Excellence in Healthcare</p>
+        <div className="side-user">
+          <Avatar name={user?.name} />
+          <div className="side-user-meta">
+            <strong>{user?.name}</strong>
+            <span>{user?.role}</span>
+          </div>
+          <button type="button" className="side-logout" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+            <LogOut aria-hidden="true" />
+          </button>
         </div>
       </aside>
 
       <div className="main">
-        <svg className="wash" viewBox="0 0 760 230" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M760 0V230C650 230 565 196 478 128C402 69 300 22 186 0Z" fill="#F2FAF7" />
-        </svg>
-
         <header className="topbar">
           <div className="mobile-brand">
             <Logo size={30} />
@@ -398,7 +397,7 @@ export default function Layout({ navItems, portalLabel, children }) {
           </div>
         </header>
 
-        <main className="content">{children}</main>
+        <main className="content" key={pathname}>{children}</main>
 
         <footer className="footer">&copy; {new Date().getFullYear()} FieldForce Pharma Management System. All rights reserved.</footer>
       </div>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, UserX, Search, Loader2, UserPlus, AlertTriangle, Users as UsersIcon, ChevronRight } from "lucide-react";
+import { Plus, UserX, Search, Loader2, UserPlus, AlertTriangle, Users as UsersIcon, ChevronRight, User, Mail, Lock, Hash, MapPin, ShieldCheck, Briefcase } from "lucide-react";
 import api from "../../api/client.js";
 import Modal from "../../components/Modal.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
@@ -12,6 +12,11 @@ import Pager, { usePaged } from "../../components/Pager.jsx";
 
 const blank = () => ({ name: "", email: "", password: "", role: "MR", manager: "", territory: "", employeeCode: "" });
 const roleBadge = { Admin: "badge-ok", Manager: "badge-warn", MR: "badge-muted" };
+const ROLE_CARDS = [
+  { v: "MR", Icon: Briefcase, note: "Field rep" },
+  { v: "Manager", Icon: UsersIcon, note: "Leads a team" },
+  { v: "Admin", Icon: ShieldCheck, note: "Full access" },
+];
 
 export default function Users() {
   const queryClient = useQueryClient();
@@ -155,45 +160,68 @@ export default function Users() {
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create user" icon={UserPlus}>
         <form onSubmit={submit} className="form-stack">
+          <p className="form-intro">Create a sign-in account. The person can log in with this email and password straight away.</p>
+
+          <div className="form-section">Account details</div>
           <div className="form-grid">
             <div className="field">
               <label className="label" htmlFor="u-name">Full name</label>
-              <input id="u-name" className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <div className="input-group">
+                <User className="lead" aria-hidden="true" />
+                <input id="u-name" className="input" required placeholder="e.g. Ayesha Khan" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </div>
             </div>
             <div className="field">
               <label className="label" htmlFor="u-code">Employee code <span className="opt">(optional)</span></label>
-              <input id="u-code" className="input" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} />
+              <div className="input-group">
+                <Hash className="lead" aria-hidden="true" />
+                <input id="u-code" className="input" placeholder="e.g. FF-014" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} />
+              </div>
             </div>
           </div>
           <div className="field">
             <label className="label" htmlFor="u-email">Email</label>
-            <input id="u-email" className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <div className="input-group">
+              <Mail className="lead" aria-hidden="true" />
+              <input id="u-email" className="input" type="email" required placeholder="name@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </div>
           </div>
           <div className="field">
             <label className="label" htmlFor="u-pass">Password</label>
-            <input id="u-pass" className="input" type="password" required minLength={8} placeholder="At least 8 characters, letters and numbers" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <div className="input-group">
+              <Lock className="lead" aria-hidden="true" />
+              <input id="u-pass" className="input" type="password" required minLength={8} placeholder="At least 8 characters, letters and numbers" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="form-section">Role and area</div>
+          <div className="role-pick" role="radiogroup" aria-label="Role">
+            {ROLE_CARDS.map(({ v, Icon, note }) => (
+              <button key={v} type="button" role="radio" aria-checked={form.role === v} className={`role-card ${form.role === v ? "on" : ""}`} onClick={() => setForm({ ...form, role: v })}>
+                <Icon aria-hidden="true" />
+                <strong>{v}</strong>
+                <span>{note}</span>
+              </button>
+            ))}
           </div>
           <div className="form-grid">
             <div className="field">
-              <label className="label" htmlFor="u-role">Role</label>
-              <select id="u-role" className="select" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                <option>MR</option><option>Manager</option><option>Admin</option>
-              </select>
-            </div>
-            <div className="field">
               <label className="label" htmlFor="u-terr">Territory <span className="opt">(optional)</span></label>
-              <input id="u-terr" className="input" value={form.territory} onChange={(e) => setForm({ ...form, territory: e.target.value })} />
+              <div className="input-group">
+                <MapPin className="lead" aria-hidden="true" />
+                <input id="u-terr" className="input" placeholder="e.g. Gulberg, DHA" value={form.territory} onChange={(e) => setForm({ ...form, territory: e.target.value })} />
+              </div>
             </div>
+            {form.role === "MR" && (
+              <div className="field">
+                <label className="label" htmlFor="u-mgr">Assign manager</label>
+                <select id="u-mgr" className="select" value={form.manager} onChange={(e) => setForm({ ...form, manager: e.target.value })}>
+                  <option value="">None</option>
+                  {managers.map((m) => <option key={m._id} value={m._id}>{m.name}</option>)}
+                </select>
+              </div>
+            )}
           </div>
-          {form.role === "MR" && (
-            <div className="field">
-              <label className="label" htmlFor="u-mgr">Assign manager</label>
-              <select id="u-mgr" className="select" value={form.manager} onChange={(e) => setForm({ ...form, manager: e.target.value })}>
-                <option value="">None</option>
-                {managers.map((m) => <option key={m._id} value={m._id}>{m.name}</option>)}
-              </select>
-            </div>
-          )}
           {createUser.isError && <div className="alert alert-error" role="alert"><AlertTriangle aria-hidden="true" /><span>{errMsg(createUser.error)}</span></div>}
           <div className="modal-foot" style={{ marginTop: 4 }}>
             <button type="button" className="btn btn-neutral" onClick={() => setModalOpen(false)}>Cancel</button>

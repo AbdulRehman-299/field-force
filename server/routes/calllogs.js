@@ -33,9 +33,9 @@ router.get("/", async (req, res) => {
       .populate("user", "name employeeCode email territory")
       .populate("contact", "name type specialty clinicName address territory latitude longitude")
       .populate("tourPlan", "month status managerComment")
-      .populate("productsDiscussed", "name category")
-      .populate("samplesGiven.product", "name category")
-      .populate("productsSold.product", "name category")
+      .populate("productsDiscussed", "name category imageUrl")
+      .populate("samplesGiven.product", "name category imageUrl")
+      .populate("productsSold.product", "name category imageUrl")
       .sort({ visitDate: -1 });
     res.json(logs);
   } catch (err) {
@@ -49,9 +49,9 @@ router.get("/:id", async (req, res) => {
       .populate("user", "name employeeCode email territory manager")
       .populate("contact", "name type specialty clinicName address territory latitude longitude")
       .populate("tourPlan", "month status managerComment")
-      .populate("productsDiscussed", "name category")
-      .populate("samplesGiven.product", "name category")
-      .populate("productsSold.product", "name category");
+      .populate("productsDiscussed", "name category imageUrl")
+      .populate("samplesGiven.product", "name category imageUrl")
+      .populate("productsSold.product", "name category imageUrl");
     if (!log) return res.status(404).json({ message: "Visit log not found" });
 
     if (req.user.role === "MR" && String(log.user?._id) !== String(req.user._id)) {
@@ -106,7 +106,28 @@ router.post("/", allowRoles("MR"), async (req, res) => {
       }
     }
 
-    const log = await CallLog.create({
+    // Take the samples out of the MR's stock FIRST, one atomic step per product ("only if enough is left").
+    // If any step fails, everything taken so far is put back and the visit is not saved.
+    const taken = [];
+    const putBack = async () => {
+      for (const t of taken) await SampleStock.updateOne({ user: req.user._id, product: t.product }, { $inc: { quantity: t.quantity } });
+    };
+    for (const sg of samplesGiven) {
+      const hit = await SampleStock.findOneAndUpdate(
+        { user: req.user._id, product: sg.product, quantity: { $gte: sg.quantity } },
+        { $inc: { quantity: -sg.quantity } },
+        { new: true }
+      );
+      if (!hit) {
+        await putBack();
+        return res.status(400).json({ message: "Your sample stock changed while saving. Please check the quantities and submit again." });
+      }
+      taken.push(sg);
+    }
+
+    let log;
+    try {
+      log = await CallLog.create({
       user: req.user._id,
       contact: req.body.contact,
       tourPlan: req.body.tourPlan || null,
@@ -121,11 +142,10 @@ router.post("/", allowRoles("MR"), async (req, res) => {
       distanceMeters,
       verification,
       flagReason,
-    });
-
-    // Samples handed out reduce the MR's stock when a stock record exists for that product.
-    for (const sg of samplesGiven) {
-      await SampleStock.updateOne({ user: req.user._id, product: sg.product, quantity: { $gte: sg.quantity } }, { $inc: { quantity: -sg.quantity } });
+      });
+    } catch (e) {
+      await putBack();
+      throw e;
     }
 
     if (verification === "Flagged" && req.user.manager) {
@@ -154,6 +174,12 @@ router.put("/:id/reject", allowRoles("Manager"), async (req, res) => {
     log.rejectReason = String(req.body.reason || "").trim();
     log.rejectedAt = new Date();
     await log.save();
+    // The MR will log this visit again, so the samples of the rejected log go back to their stock.
+    for (const sg of log.samplesGiven || []) {
+      if (sg.product && sg.quantity > 0) {
+        await SampleStock.updateOne({ user: log.user._id, product: sg.product }, { $inc: { quantity: sg.quantity } }, { upsert: true });
+      }
+    }
     await notify(log.user._id, { title: "Visit rejected", text: log.rejectReason || "Please log this visit again.", link: "/mr", type: "visit" });
     await audit(req, "Rejected visit", "CallLog", log._id, log.rejectReason);
 

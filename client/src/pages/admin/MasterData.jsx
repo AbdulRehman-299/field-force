@@ -6,7 +6,7 @@ import api from "../../api/client.js";
 import LocationPicker from "../../components/LocationPicker.jsx";
 import Modal from "../../components/Modal.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
-import { PageHeader, TableEmpty, RowSkeleton } from "../../components/ui.jsx";
+import { PageHeader, TableEmpty, RowSkeleton, ProductWho } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { errMsg } from "../../utils/format.js";
 
@@ -208,7 +208,7 @@ export default function MasterData() {
                     onClick={() => navigate(`/admin/master-data/products/${p._id}`)}
                     style={{ cursor: "pointer" }}
                   >
-                    <td data-label="Name" className="lead-cell"><div className="who-name">{p.name}</div></td>
+                    <td data-label="Name" className="lead-cell"><ProductWho product={p} /></td>
                     <td data-label="Category">{p.category || "—"}</td>
                     <td data-label="Price per pack" className="num strong">Rs. {Number(p.price || 0).toLocaleString()}</td>
                     <td className="r act">

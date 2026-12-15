@@ -195,7 +195,7 @@ export async function getInventory(ctx, { query } = {}) {
   const items = products.map((p) => {
     const holders = mrs.map((m) => ({ name: m.name, quantity: qty.get(`${m._id}:${p._id}`) || 0 })).sort((a, b) => b.quantity - a.quantity);
     const total = holders.reduce((a, h) => a + h.quantity, 0);
-    const base = { productId: p._id, product: p.name, category: p.category || "", price: p.price || 0, quantity: total };
+    const base = { productId: p._id, product: p.name, imageUrl: p.imageUrl || "", category: p.category || "", price: p.price || 0, quantity: total };
     if (single) return { ...base, status: stockStatus(total, threshold) };
     return {
       ...base,

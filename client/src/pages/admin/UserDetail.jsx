@@ -19,7 +19,7 @@ import {
 import api from "../../api/client.js";
 import KpiCard from "../../components/KpiCard.jsx";
 import StatusChip from "../../components/StatusChip.jsx";
-import { Avatar, EmptyState, PageHeader, TableEmpty } from "../../components/ui.jsx";
+import { Avatar, EmptyState, PageHeader, TableEmpty, ProductInlineList } from "../../components/ui.jsx";
 import { errMsg, fmtDate, fmtMoney, fmtTime } from "../../utils/format.js";
 import { useToast } from "../../components/Toast.jsx";
 
@@ -389,7 +389,7 @@ export default function UserDetail() {
                       )}
                     </td>
                     <td data-label="Products" className="muted" style={{ maxWidth: 220 }}>
-                      {v.productsDiscussed?.map((p) => p.name).filter(Boolean).join(", ") || "—"}
+                      <ProductInlineList products={v.productsDiscussed} />
                     </td>
                     <td data-label="Notes" className="muted" style={{ maxWidth: 240 }}>
                       <span

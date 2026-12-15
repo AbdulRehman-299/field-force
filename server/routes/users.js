@@ -126,8 +126,8 @@ router.get("/:id", async (req, res) => {
         : Promise.resolve([]),
       CallLog.find({ user: user._id })
         .populate("contact", "name type specialty clinicName territory")
-        .populate("productsDiscussed", "name category")
-        .populate("samplesGiven.product", "name category")
+        .populate("productsDiscussed", "name category imageUrl")
+        .populate("samplesGiven.product", "name category imageUrl")
         .sort({ visitDate: -1 }),
       Expense.find({ user: user._id }).sort({ date: -1 }),
       Attendance.find({ user: user._id }).sort({ date: -1 }),

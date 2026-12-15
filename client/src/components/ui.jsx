@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { initials } from "../utils/format.js";
 
 export function PageHeader({ title, subtitle, children }) {
@@ -17,6 +17,47 @@ export function Avatar({ name, size = "" }) {
   return (
     <span className={`avatar ${size}`} aria-hidden="true">
       {initials(name)}
+    </span>
+  );
+}
+
+/** Round product picture (same look as a profile picture). Falls back to initials when there is no image. */
+export function ProductAvatar({ product, size = "" }) {
+  const [failed, setFailed] = useState(false);
+  const url = product?.imageUrl;
+  if (!url || failed) return <Avatar name={product?.name || "?"} size={size} />;
+  return (
+    <span className={`avatar has-img ${size}`} aria-hidden="true">
+      <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
+/** Product picture + name, side by side. `sub` is an optional small line under the name. */
+export function ProductWho({ product, size = "sm", sub, nameClass = "who-name" }) {
+  return (
+    <div className="who">
+      <ProductAvatar product={product} size={size} />
+      <div>
+        <div className={nameClass}>{product?.name}</div>
+        {sub && <div className="who-sub">{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Inline list of products, each with a small round picture (used where products were a comma list). */
+export function ProductInlineList({ products = [], empty = "—" }) {
+  const list = (products || []).filter((p) => p && p.name);
+  if (list.length === 0) return empty;
+  return (
+    <span className="prod-inline-list">
+      {list.map((p) => (
+        <span className="prod-inline" key={p._id || p.name}>
+          <ProductAvatar product={p} size="xs" />
+          {p.name}
+        </span>
+      ))}
     </span>
   );
 }

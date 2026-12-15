@@ -70,7 +70,7 @@ router.get("/overview", allowRoles("Manager", "Admin"), async (req, res) => {
       const units = mrs.reduce((a, m) => a + m.units, 0);
       const targetUnits = mrs.reduce((a, m) => a + m.targetUnits, 0);
       return {
-        product: { _id: p._id, name: p.name, category: p.category, price: p.price || 0 },
+        product: { _id: p._id, name: p.name, category: p.category, price: p.price || 0, imageUrl: p.imageUrl || "" },
         units,
         value: units * (p.price || 0),
         targetUnits,

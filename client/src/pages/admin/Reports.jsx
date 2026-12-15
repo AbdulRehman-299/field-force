@@ -6,7 +6,7 @@ import Pager, { usePaged } from "../../components/Pager.jsx";
 import { toCSV, downloadCSV, downloadXLSX, printPDF } from "../../utils/exporters.js";
 import api from "../../api/client.js";
 import StatusChip from "../../components/StatusChip.jsx";
-import { Avatar, PageHeader, TableEmpty, RowSkeleton } from "../../components/ui.jsx";
+import { Avatar, PageHeader, TableEmpty, RowSkeleton, ProductInlineList } from "../../components/ui.jsx";
 import { useToast } from "../../components/Toast.jsx";
 import { fmtCsvDate, fmtDate, fmtMoney, fmtTime } from "../../utils/format.js";
 
@@ -303,7 +303,7 @@ export default function Reports() {
                         </td>
                         <td data-label="Products" style={{ maxWidth: 220 }}>
                           {prodText ? (
-                            <span className="muted">{prodText}</span>
+                            <span className="muted"><ProductInlineList products={l.productsDiscussed} /></span>
                           ) : (
                             <span className="muted">—</span>
                           )}

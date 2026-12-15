@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, ClipboardList, FileText, MapPin, Package, Stethoscope, User } from "lucide-react";
 import api from "../../api/client.js";
-import { Avatar, EmptyState, PageHeader } from "../../components/ui.jsx";
+import { Avatar, EmptyState, PageHeader, ProductAvatar } from "../../components/ui.jsx";
 import { errMsg, fmtDate, fmtTime } from "../../utils/format.js";
 
 export default function LogDetail() {
@@ -119,7 +119,8 @@ export default function LogDetail() {
                 ) : (
                   <div className="chips">
                     {products.map((p) => (
-                      <span key={p._id} className="badge badge-ok">
+                      <span key={p._id} className="badge badge-ok" style={{ height: "auto", padding: "4px 10px 4px 4px", gap: 8 }}>
+                        <ProductAvatar product={p} size="xs" />
                         {p.name}
                         {p.category ? ` • ${p.category}` : ""}
                       </span>
@@ -134,7 +135,7 @@ export default function LogDetail() {
                   <div className="stack" style={{ gap: 8 }}>
                     {samples.map((s, idx) => (
                       <div key={s._id || idx} className="plan-entry">
-                        <strong>{s.product?.name}</strong>
+                        <strong className="who" style={{ gap: 10 }}><ProductAvatar product={s.product} size="sm" />{s.product?.name}</strong>
                         <span className="badge badge-sq badge-muted">Qty: {s.quantity}</span>
                       </div>
                     ))}

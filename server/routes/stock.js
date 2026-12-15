@@ -10,7 +10,7 @@ router.use(protect);
 
 router.get("/mine", allowRoles("MR"), async (req, res) => {
   try {
-    res.json(await SampleStock.find({ user: req.user._id }).populate("product", "name category"));
+    res.json(await SampleStock.find({ user: req.user._id }).populate("product", "name category imageUrl"));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -21,7 +21,7 @@ router.get("/", allowRoles("Manager", "Admin"), async (req, res) => {
     let ids;
     if (req.user.role === "Manager") ids = (await User.find({ manager: req.user._id }).select("_id")).map((u) => u._id);
     else ids = (await User.find({ role: "MR" }).select("_id")).map((u) => u._id);
-    res.json(await SampleStock.find({ user: { $in: ids } }).populate("product", "name category").populate("user", "name employeeCode"));
+    res.json(await SampleStock.find({ user: { $in: ids } }).populate("product", "name category imageUrl").populate("user", "name employeeCode"));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
