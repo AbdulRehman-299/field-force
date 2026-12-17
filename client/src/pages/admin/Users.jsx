@@ -10,7 +10,7 @@ import { useToast } from "../../components/Toast.jsx";
 import { errMsg } from "../../utils/format.js";
 import Pager, { usePaged } from "../../components/Pager.jsx";
 
-const blank = () => ({ name: "", email: "", password: "", role: "MR", manager: "", territory: "", employeeCode: "" });
+const blank = () => ({ name: "", email: "", password: "", role: "MR", manager: "", territory: "" });
 const roleBadge = { Admin: "badge-ok", Manager: "badge-warn", MR: "badge-muted" };
 const ROLE_CARDS = [
   { v: "MR", Icon: Briefcase, note: "Field rep" },
@@ -160,22 +160,15 @@ export default function Users() {
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create user" icon={UserPlus}>
         <form onSubmit={submit} className="form-stack">
-          <p className="form-intro">Create a sign-in account. The person can log in with this email and password straight away.</p>
+          <p className="form-intro">Create a sign-in account. The employee code is assigned automatically. The person can log in with this email and password straight away.</p>
 
           <div className="form-section">Account details</div>
-          <div className="form-grid">
+          <div className="form-grid" style={{ gridTemplateColumns: "1fr" }}>
             <div className="field">
               <label className="label" htmlFor="u-name">Full name</label>
               <div className="input-group">
                 <User className="lead" aria-hidden="true" />
                 <input id="u-name" className="input" required placeholder="e.g. Ayesha Khan" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </div>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="u-code">Employee code <span className="opt">(optional)</span></label>
-              <div className="input-group">
-                <Hash className="lead" aria-hidden="true" />
-                <input id="u-code" className="input" placeholder="e.g. FF-014" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value })} />
               </div>
             </div>
           </div>

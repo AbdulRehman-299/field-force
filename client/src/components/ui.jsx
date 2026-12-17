@@ -33,6 +33,18 @@ export function ProductAvatar({ product, size = "" }) {
   );
 }
 
+/** Large product picture (rounded square). Falls back to the initials tile when there is no image. */
+export function ProductImage({ product, size = 240 }) {
+  const [failed, setFailed] = useState(false);
+  const url = product?.imageUrl;
+  const initials = String(product?.name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  return (
+    <div className="prod-hero" style={{ width: size, height: size }}>
+      {url && !failed ? <img src={url} alt={product?.name || "Product"} onError={() => setFailed(true)} /> : <span>{initials}</span>}
+    </div>
+  );
+}
+
 /** Product picture + name, side by side. `sub` is an optional small line under the name. */
 export function ProductWho({ product, size = "sm", sub, nameClass = "who-name" }) {
   return (

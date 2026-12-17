@@ -100,8 +100,12 @@ export default function Assistant() {
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    // Grow only when the text no longer fits; never collapse to "auto" while typing (that made the page jump).
+    if (!draft) { el.style.height = ""; el.style.overflowY = "hidden"; return; }
+    if (el.scrollHeight > el.clientHeight + 1) {
+      el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+      el.style.overflowY = el.scrollHeight > 140 ? "auto" : "hidden";
+    } else if (el.scrollHeight <= 46 && !draft.includes("\n")) { el.style.height = ""; el.style.overflowY = "hidden"; }
   }, [draft]);
 
   function newChat() {

@@ -54,12 +54,15 @@ export default function ContactList({ contacts, activeId, search, onSearch, onSe
             <Avatar name={c.name} />
             <span className="chat-item-body">
               <span className="chat-item-top">
-                <span className="chat-item-name">{c.name}</span>
+                <span className={`chat-item-name ${c.unreadCount > 0 ? "unread" : ""}`}>{c.name}</span>
                 <span className={`badge badge-sq ${roleBadge[c.role] || "badge-muted"}`}>{c.role}</span>
               </span>
-              <span className="chat-item-preview">{previewFor(c, currentUserId)}</span>
+              <span className={`chat-item-preview ${c.unreadCount > 0 ? "unread" : ""}`}>{previewFor(c, currentUserId)}</span>
             </span>
-            {c.lastMessage && <span className="chat-item-time">{timeAgo(c.lastMessage.createdAt)}</span>}
+            <span className="chat-item-meta">
+              {c.lastMessage && <span className="chat-item-time">{timeAgo(c.lastMessage.createdAt)}</span>}
+              {c.unreadCount > 0 && <b className="unread-pill" aria-label={`${c.unreadCount} unread`}>{c.unreadCount > 99 ? "99+" : c.unreadCount}</b>}
+            </span>
           </button>
         ))}
       </div>

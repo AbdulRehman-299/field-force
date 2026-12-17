@@ -16,6 +16,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem("ff_token");
       localStorage.removeItem("ff_user");
+      localStorage.removeItem("ff_last_seen");
       window.location.href = "/login";
     }
     return Promise.reject(err);

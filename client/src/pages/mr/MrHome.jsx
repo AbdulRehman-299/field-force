@@ -169,19 +169,8 @@ export default function MrHome() {
         )}
       </PageHeader>
 
-      {myTarget || due.length > 0 ? (
-        <div className="grid grid-even">
-          {myTarget && myTarget.targetValue > 0 && (
-            <section className="card card-pad" aria-label="Monthly target">
-              <h2 className="card-title"><Award aria-hidden="true" /> Monthly sales target</h2>
-              <div style={{ fontSize: 28, fontWeight: 800, marginTop: 6 }}>{myTarget.percent ?? 0}%</div>
-              <p style={{ margin: "2px 0 8px", fontSize: 13 }}>Rs. {Number(myTarget.achievedValue).toLocaleString()} of Rs. {Number(myTarget.targetValue).toLocaleString()}</p>
-              <div style={{ height: 8, borderRadius: 99, background: "var(--green-100, #e7f5f0)" }}>
-                <div style={{ width: `${Math.min(100, myTarget.percent || 0)}%`, height: "100%", borderRadius: 99, background: "var(--green-600, #0c8f68)" }} />
-              </div>
-              <Link to="/mr/targets" className="hint" style={{ display: "inline-block", marginTop: 10, textDecoration: "underline" }}>Product-wise targets</Link>
-            </section>
-          )}
+      {due.length > 0 ? (
+        <div>
           {due.length > 0 && (
             <section className="card card-pad" aria-label="Visits due">
               <h2 className="card-title"><ClipboardList aria-hidden="true" /> Visits due this month</h2>
@@ -210,7 +199,13 @@ export default function MrHome() {
           Icon={Clock}
           loading={isLoading}
         />
-        <KpiCard label="Plan status" value={summary?.activePlan ? "Approved" : "None"} sub={summary?.activePlan ? fmtMonth(summary.activePlan.month) : "Create a tour plan"} Icon={Award} loading={isLoading} />
+        <KpiCard
+          label="Monthly sales target"
+          value={myTarget && myTarget.targetValue > 0 ? `${myTarget.percent ?? 0}%` : "–"}
+          sub={myTarget && myTarget.targetValue > 0 ? `Rs. ${Number(myTarget.achievedValue).toLocaleString()} of Rs. ${Number(myTarget.targetValue).toLocaleString()}` : "No target set yet"}
+          Icon={Award}
+          loading={isLoading}
+        />
       </div>
 
       <section className="card" aria-labelledby="visits-title">

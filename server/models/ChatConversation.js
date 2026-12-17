@@ -10,6 +10,8 @@ const chatConversationSchema = new mongoose.Schema(
     pairKey: { type: String, required: true, unique: true },
     chatwootConversationId: { type: Number, required: true, index: true },
     chatwootContactId: { type: Number, default: null },
+    // unread message count per participant (key = user id)
+    unread: { type: Map, of: Number, default: {} },
     lastMessage: {
       chatwootMessageId: { type: Number },
       content: { type: String },

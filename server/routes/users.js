@@ -11,6 +11,7 @@ import { protect, allowRoles } from "../middleware/auth.js";
 import { validatePassword } from "../utils/password.js";
 import { audit } from "../utils/audit.js";
 import { notify } from "../utils/notify.js";
+import { nextEmployeeCode } from "../utils/employeeCode.js";
 import { sendWelcomeUserEmail, sendAdminPasswordResetEmail } from "../utils/mailer.js";
 
 const router = express.Router();
@@ -32,7 +33,7 @@ router.get("/", async (req, res) => {
 // Admin only: create user
 router.post("/", allowRoles("Admin"), async (req, res) => {
   try {
-    const { name, email, password, role, manager, territory, employeeCode } = req.body;
+    const { name, email, password, role, manager, territory } = req.body;
     if (!name || !email || !role) return res.status(400).json({ message: "Name, email and role are required." });
     const pwErr = validatePassword(password);
     if (pwErr) return res.status(400).json({ message: pwErr });
@@ -40,6 +41,7 @@ router.post("/", allowRoles("Admin"), async (req, res) => {
     if (exists) return res.status(400).json({ message: "Email already in use" });
 
     const hashed = await bcrypt.hash(password, 10);
+    const employeeCode = await nextEmployeeCode(role);
     const user = await User.create({
       name, email: email.toLowerCase(), password: hashed, passwordCipher: encryptSecret(password), role,
       manager: manager || null, territory, employeeCode,

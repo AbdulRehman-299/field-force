@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Mail, Lock, Eye, EyeOff, AlertTriangle, ShieldCheck, Users, Briefcase, ArrowRight } from "lucide-react";
+import { Loader2, Mail, Lock, Eye, EyeOff, AlertTriangle, ShieldCheck, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import Logo from "../components/Logo.jsx";
 import Modal from "../components/Modal.jsx";
@@ -104,16 +104,6 @@ export default function Login() {
     }
   }
 
-  function fillDemo(role) {
-    const map = {
-      Admin: "fa24-bcs-132@cuilahore.edu.pk",
-      Manager: "fa24-bcs-003@cuilahore.edu.pk",
-      MR: "abdulrehmanatta8181@gmail.com",
-    };
-    setEmail(map[role]);
-    setPassword("password123");
-  }
-
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotMsg, setForgotMsg] = useState("");
@@ -131,12 +121,6 @@ export default function Login() {
       setForgotBusy(false);
     }
   }
-
-  const demos = [
-    { role: "Admin", Icon: ShieldCheck, note: "Company view" },
-    { role: "Manager", Icon: Users, note: "Team view" },
-    { role: "MR", Icon: Briefcase, note: "Field view" },
-  ];
 
   const rootRef = useRef(null);
   useEffect(() => {
@@ -213,17 +197,6 @@ export default function Login() {
               {!loading && <ArrowRight aria-hidden="true" />}
             </button>
           </form>
-
-          <div className="login-divider">Try a demo account</div>
-          <div className="demo-grid">
-            {demos.map(({ role, Icon, note }) => (
-              <button key={role} type="button" className="demo-btn" title={note} onClick={() => fillDemo(role)}>
-                <Icon aria-hidden="true" />
-                <span>{role}</span>
-              </button>
-            ))}
-          </div>
-          <p className="login-note">Selecting one fills in the email and the shared demo password.</p>
         </div>
 
         <p className="login2-foot">Driving Excellence in Healthcare</p>

@@ -43,8 +43,11 @@ export default function ChatThread({ contact, messages, pending, loading, error,
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    if (!draft) { el.style.height = ""; el.style.overflowY = "hidden"; return; }
+    if (el.scrollHeight > el.clientHeight + 1) {
+      el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+      el.style.overflowY = el.scrollHeight > 120 ? "auto" : "hidden";
+    } else if (el.scrollHeight <= 46 && !draft.includes("\n")) { el.style.height = ""; el.style.overflowY = "hidden"; }
   }, [draft]);
 
   function submit() {

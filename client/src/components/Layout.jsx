@@ -98,6 +98,8 @@ export default function Layout({ navItems, portalLabel, children }) {
   const { pathname } = useLocation();
 
   const [bellOpen, setBellOpen] = useState(false);
+  const { data: unreadData } = useQuery({ queryKey: ["chat-unread"], queryFn: async () => (await api.get("/chat/unread-count")).data, refetchInterval: 8000 });
+  const unreadChat = unreadData?.total || 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -219,6 +221,7 @@ export default function Layout({ navItems, portalLabel, children }) {
             <NavLink key={item.to} to={item.to} end={item.end} title={item.label} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
               <item.icon aria-hidden="true" />
               <span>{item.label}</span>
+              {item.to === "/messages" && unreadChat > 0 && <b className="nav-unread" aria-label={`${unreadChat} unread messages`}>{unreadChat > 99 ? "99+" : unreadChat}</b>}
             </NavLink>
           ))}
         </nav>
@@ -322,7 +325,8 @@ export default function Layout({ navItems, portalLabel, children }) {
                       You're all caught up.
                     </div>
                   ) : (
-                    notifications.map((n) => (
+                    <div className="popover-scroll">
+                    {notifications.map((n) => (
                       <div key={n.sig} className="popover-item" style={{ padding: 0, gap: 0 }}>
                         <button
                           type="button"
@@ -347,7 +351,8 @@ export default function Layout({ navItems, portalLabel, children }) {
                           <X style={{ width: 15, height: 15 }} />
                         </button>
                       </div>
-                    ))
+                    ))}
+                    </div>
                   )}
                 </div>
               )}
@@ -407,6 +412,7 @@ export default function Layout({ navItems, portalLabel, children }) {
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
             <item.icon aria-hidden="true" />
             <span>{item.label}</span>
+            {item.to === "/messages" && unreadChat > 0 && <b className="nav-unread dot" aria-label={`${unreadChat} unread messages`}>{unreadChat > 99 ? "99+" : unreadChat}</b>}
           </NavLink>
         ))}
       </nav>

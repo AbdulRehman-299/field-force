@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, ClipboardList, Package } from "lucide-react";
 import api from "../../api/client.js";
-import { Avatar, EmptyState, PageHeader, TableEmpty, ProductAvatar } from "../../components/ui.jsx";
+import { Avatar, EmptyState, PageHeader, TableEmpty, ProductAvatar, ProductImage } from "../../components/ui.jsx";
 import { errMsg, fmtDate, fmtTime } from "../../utils/format.js";
 
 export default function ProductDetail() {
@@ -76,7 +76,9 @@ export default function ProductDetail() {
             <Package aria-hidden="true" /> Product Summary
           </h2>
         </div>
-        <div className="card-pad">
+        <div className="card-pad prod-summary">
+          <ProductImage product={product} size={260} />
+          <div className="prod-summary-body">
           <div className="grid grid-even" style={{ marginBottom: 16, gap: 0, border: "1px solid var(--border)", borderRadius: 12 }}>
             <div className="stat">
               <div className="k">Visits discussed</div>
@@ -103,6 +105,7 @@ export default function ProductDetail() {
           <div className="meta-row">
             <span>Added on</span>
             <strong>{fmtDate(product.createdAt)}</strong>
+          </div>
           </div>
         </div>
       </section>

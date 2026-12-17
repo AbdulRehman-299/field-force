@@ -62,6 +62,16 @@ export default function Messages() {
   });
   const messages = messagesQuery.data || [];
 
+  // Opening a chat (or receiving a message while it is open) marks it as read.
+  const activeUnread = activeContact?.unreadCount || 0;
+  useEffect(() => {
+    if (!conversationId || activeUnread === 0) return;
+    api.post(`/chat/conversations/${conversationId}/read`).then(() => {
+      qc.invalidateQueries({ queryKey: ["chat-users"] });
+      qc.invalidateQueries({ queryKey: ["chat-unread"] });
+    }).catch(() => {});
+  }, [conversationId, activeUnread, messages.length]);
+
   function selectContact(contact) {
     if (contact.id === activeId) return;
     setActiveId(contact.id);

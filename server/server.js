@@ -20,10 +20,12 @@ import targetRoutes from "./routes/targets.js";
 import stockRoutes from "./routes/stock.js";
 import salesRoutes from "./routes/sales.js";
 import { ensureProductPrices, resetTodayAttendanceOnce } from "./utils/migrations.js";
+import { backfillEmployeeCodes } from "./utils/employeeCode.js";
 import { normalizeSampleStock } from "./utils/sampleStock.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import aiChatRoutes from "./routes/aiChat.js";
 import aiToolRoutes from "./routes/aiTools.js";
+import whatsappToolRoutes from "./routes/whatsappTools.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -61,6 +63,7 @@ app.use("/api/sales", salesRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/ai-chat", aiChatRoutes);
 app.use("/api/ai-tools", aiToolRoutes);
+app.use("/api/whatsapp-tools", whatsappToolRoutes);
 
 // Production: serve the built client from the same server (see DEPLOY.md).
 const clientDist = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "client", "dist");
@@ -86,4 +89,5 @@ connectDB().then(() => {
   ensureProductPrices();
   normalizeSampleStock();
   resetTodayAttendanceOnce();
+  backfillEmployeeCodes();
 });

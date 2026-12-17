@@ -1,6 +1,6 @@
 // Minimal service worker: caches the app shell so the portal opens offline.
 // API calls are never cached (data must always be live); offline actions are queued by the app itself.
-const CACHE = "fieldforce-shell-v8";
+const CACHE = "fieldforce-shell-v9";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/"])).then(() => self.skipWaiting()));

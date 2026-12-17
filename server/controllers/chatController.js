@@ -44,12 +44,15 @@ async function ensureLinkedContact(user) {
 }
 
 async function recordLastMessage(chatwootConversationId, { id, content, senderId, createdAt }) {
+  const conv = await ChatConversation.findOne({ chatwootConversationId }).select("participants").lean();
+  const recipient = conv && senderId ? conv.participants.find((p) => String(p) !== String(senderId)) : null;
   await ChatConversation.updateOne(
     {
       chatwootConversationId,
       $or: [{ "lastMessage.chatwootMessageId": { $exists: false } }, { "lastMessage.chatwootMessageId": { $lt: id } }],
     },
     {
+      ...(recipient ? { $inc: { [`unread.${recipient}`]: 1 } } : {}),
       $set: {
         lastMessage: {
           chatwootMessageId: id,
@@ -97,6 +100,7 @@ export async function getChatUsers(req, res) {
         territory: u.territory,
         employeeCode: u.employeeCode,
         conversationId: conv?._id || null,
+        unreadCount: Number((conv?.unread && conv.unread[String(req.user._id)]) || 0),
         lastMessage: last?.content ? { content: last.content, senderId: last.senderId || null, createdAt: last.createdAt } : null,
       };
     });
@@ -108,6 +112,28 @@ export async function getChatUsers(req, res) {
     });
 
     res.json(result);
+  } catch (err) {
+    respondError(res, err);
+  }
+}
+
+export async function markRead(req, res) {
+  try {
+    const conversation = await findOwnConversation(req, res);
+    if (!conversation) return;
+    await ChatConversation.updateOne({ _id: conversation._id }, { $set: { [`unread.${req.user._id}`]: 0 } });
+    res.json({ ok: true });
+  } catch (err) {
+    respondError(res, err);
+  }
+}
+
+export async function unreadTotal(req, res) {
+  try {
+    const list = await ChatConversation.find({ participants: req.user._id }).select("unread").lean();
+    const key = String(req.user._id);
+    const total = list.reduce((s, c) => s + Number((c.unread && c.unread[key]) || 0), 0);
+    res.json({ total });
   } catch (err) {
     respondError(res, err);
   }
